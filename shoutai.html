@@ -170,6 +170,7 @@ button svg{display:block}
       <button id="cCharge">突撃<span class="k">C</span></button>
       <button id="cRetreat">退却<span class="k">R</span></button>
       <button id="cFlag" title="敵の旗へ向かう。途中の敵は自動で攻撃する">旗取り<span class="k">F</span></button>
+      <button id="cWall" title="選んだ部隊（なければ騎兵以外の全部隊）を、敵に近い側の城壁・矢倉へ自動で振り分けて登らせる。弓兵が先、矢倉を優先">城壁へ<span class="k">G</span></button>
     </div>
     <div class="grp" id="ctlG"></div>
   </div>
@@ -710,6 +711,74 @@ function deleteSave(){
 // ---- 城壁・矢倉の上に兵を置く ----
 const rampCap=i=>grid[i]===YAGURA?30:9;
 function rampOwn(x,y,team){return mapType==='siege'&&siegeDef===team&&x>=0&&y>=0&&x<W&&y<H&&isRamp(grid[cellIdx(x,y)])}
+// 指した所の近くにある自軍の城壁・矢倉のマス（少しずれていても吸い付く）。なければ -1
+function rampNear(x,y){
+  if(mapType!=='siege'||siegeDef!==0)return -1;
+  const r=Math.max(26,24/cam.z),x0=clamp(Math.floor((x-r)/CELL),0,GW-1),x1=clamp(Math.floor((x+r)/CELL),0,GW-1),y0=clamp(Math.floor((y-r)/CELL),0,GH-1),y1=clamp(Math.floor((y+r)/CELL),0,GH-1);
+  let b=-1,bd=r;
+  for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++){
+    const i=cy*GW+cx;if(!isRamp(grid[i]))continue;
+    const dx=Math.max(cx*CELL-x,0,x-cx*CELL-CELL),dy=Math.max(cy*CELL-y,0,y-cy*CELL-CELL),d=Math.hypot(dx,dy);
+    if(d<bd||(d===0&&grid[i]===YAGURA)){bd=d;b=i}
+  }
+  return b;
+}
+// 部隊を城壁へ：騎兵以外を i のマスから順に登らせる。騎兵はその手前の地面へ
+function mountList(list,i,p){
+  const ok=list.filter(s=>s.type!=='cav'),cav=list.filter(s=>s.type==='cav');let n=0;
+  for(const s of ok)if(orderMount(s,i))n++;
+  if(cav.length&&p){const q=freePoint(p.x,p.y,0);if(phase==='deploy'){for(const pl of planGroup(cav,q,null))placeDeploy(pl.s,pl.x,pl.y,pl.f);for(const s of cav)settleDeploy(s)}else for(const pl of planFor(cav,q,null)){const r=freePoint(pl.x,pl.y,0);pl.s.dest={x:r.x,y:r.y,f:pl.f};pl.s.target=null;pl.s.restF=null;pl.s.flagRun=false}}
+  return n;
+}
+// 「城壁へ」：選んだ部隊を、敵に近い側の城壁・矢倉へ自動で振り分けて登らせる（弓兵を先に。矢倉を優先し、かたまりすぎないよう散らす）
+function autoMount(list){
+  if(mapType!=='siege'||siegeDef!==0){toast('城壁に登れるのは、攻城戦で城を守る側のときだけ','bad');return 0}
+  const cand=[];for(let i=0;i<PN;i++)if(isRamp(grid[i]))cand.push(i);
+  if(!cand.length){toast('城壁・矢倉がない（築城で置ける）','bad');return 0}
+  const L=list.filter(s=>s.type!=='cav'&&!s.removed).sort((a,b)=>(b.T.range?1:0)-(a.T.range?1:0));
+  const starts=[];let n=0;
+  for(const s of L){
+    // 戦闘中は歩いて登るので、ふもとまで早く着ける所を選ぶ（配置中はすぐ登れるので敵に近い側を優先）
+    const foot=phase==='battle'?footDist(s):null;
+    const sc=i=>{const x=i%GW,y=(i/GW)|0;let v=foot?x*2-foot[i]*12:x*10-Math.hypot(x*CELL-s.x,y*CELL-s.y)*0.05;v+=grid[i]===YAGURA?140:0;for(const j of starts)if(Math.max(Math.abs(x-j%GW),Math.abs(y-((j/GW)|0)))<5)v-=400;return v};
+    const order=cand.map(i=>[i,sc(i)]).sort((a,b)=>b[1]-a[1]);
+    for(let k=0;k<order.length&&k<80;k++){const i=order[k][0];if(planMount(s,i)&&orderMount(s,i)){starts.push(i);n++;break}}
+  }
+  const cv=list.length-L.length;
+  toast(n?n+'部隊を城壁へ'+(phase==='battle'?'向かわせた':'登らせた')+(cv?'（騎兵は城壁に登れない）':''):'城壁に空きがない（城壁は1マス9人、矢倉は30人）',n?'good':'bad');
+  refreshUI();return n;
+}
+// 部隊から各城壁マスのふもとまで、歩いて何マスかかるか（届かない所は大きな値）
+function footDist(s){
+  const d=new Int32Array(PN).fill(1e6),q=[],st=nearestFreeIdx(cellIdx(s.x,s.y),s.team);d[st]=0;q.push(st);
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%GW,y=(i/GW)|0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const a=x+dx,b=y+dy;if(a<0||b<0||a>=GW||b>=GH)continue;const j=b*GW+a;if(d[j]<=d[i]+1||blockedIdx(j,s.team))continue;if(dx&&dy&&(blockedIdx(y*GW+a,s.team)||blockedIdx(b*GW+x,s.team)))continue;d[j]=d[i]+1;q.push(j)}}
+  const out=new Int32Array(PN).fill(1e6);
+  for(let i=0;i<PN;i++){if(!isRamp(grid[i]))continue;const x=i%GW,y=(i/GW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=GW||b>=GH)continue;const j=b*GW+a;if(!isRamp(grid[j])&&d[j]<out[i])out[i]=d[j]}}
+  // 城壁の上は歩いてつながるので、つながった城壁の一番近いふもとを使えるようにする（城壁の上を1マス1として広げる）
+  const rq=[];for(let i=0;i<PN;i++)if(out[i]<1e6)rq.push(i);
+  rq.sort((a,b)=>out[a]-out[b]);
+  for(let h=0;h<rq.length;h++){const i=rq[h],x=i%GW,y=(i/GW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy;if(a<0||b<0||a>=GW||b>=GH)continue;const j=b*GW+a;if(isRamp(grid[j])&&out[j]>out[i]+1){out[j]=out[i]+1;rq.push(j)}}}
+  return out;
+}
+// 部隊を城壁へ動かしている間、登れる所と登る位置を緑で見せる
+function drawMountPreview(){
+  if(mapType!=='siege'||siegeDef!==0)return;
+  let list=null,px=0,py=0;
+  if(phase==='deploy'&&ld&&ld.dragSq&&ld.box){list=[ld.dragSq];px=ld.x1;py=ld.y1}
+  else if(ad&&ad.active&&!(ad.en&&!ad.en.removed)&&!ad.flag){list=selectedOwn();px=ad.x1;py=ad.y1}
+  if(!list||!list.some(s=>s.type!=='cav'))return;
+  // 登れる城壁・矢倉をうっすら示す
+  const hw=cssW/2/cam.z,hh=cssH/2/cam.z,cx0=Math.max(0,Math.floor((cam.x-hw)/CELL)),cx1=Math.min(GW-1,Math.floor((cam.x+hw)/CELL)),cy0=Math.max(0,Math.floor((cam.y-hh)/CELL)),cy1=Math.min(GH-1,Math.floor((cam.y+hh)/CELL));
+  ctx.fillStyle='rgba(125,255,154,.16)';
+  for(let y=cy0;y<=cy1;y++)for(let x=cx0;x<=cx1;x++)if(isRamp(grid[y*GW+x]))ctx.fillRect(x*CELL+3,y*CELL+3,CELL-6,CELL-6);
+  const ri=rampNear(px,py);mountHint=null;if(ri<0)return;
+  const s=list.find(q=>q.type!=='cav'),plan=planMount(s,ri);
+  ctx.lineWidth=3/cam.z;
+  if(plan){ctx.fillStyle='rgba(125,255,154,.5)';ctx.strokeStyle='#7dff9a';for(const c of plan){const x=(c.i%GW)*CELL,y=((c.i/GW)|0)*CELL;ctx.fillRect(x+2,y+2,CELL-4,CELL-4);ctx.strokeRect(x+2,y+2,CELL-4,CELL-4)}}
+  else{ctx.fillStyle='rgba(255,110,90,.5)';ctx.fillRect((ri%GW)*CELL+2,((ri/GW)|0)*CELL+2,CELL-4,CELL-4)}
+  mountHint=plan?(grid[ri]===YAGURA?'矢倉に登る':'城壁に登る')+(list.length>1?'（'+list.filter(q=>q.type!=='cav').length+'部隊）':''):'ここは空きが足りない';
+}
+let mountHint=null;
 function rampUse(ex){const u=new Map();for(const s of squads)if(s.onWall&&!s.removed&&s!==ex)for(const m of s.men){const i=cellIdx(m.wx,m.wy);u.set(i,(u.get(i)||0)+1)}return u}
 // 指定した所からつながった城壁で、空いているマスを必要なだけ集める
 function planMount(s,idx){
@@ -2116,6 +2185,7 @@ function draw(dt){
     if(phase==='battle')for(const pl of rotPlan(rt.base,rt.ang))drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
   }
   if(canBuild()&&tool)drawBuild();
+  mountHint=null;if(!(canBuild()&&tool))drawMountPreview();
   if(ad&&!ad.active&&ad.rot){
     for(const pl of rotPlan(selectedOwn(),ad.rot))drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
   }
@@ -2157,10 +2227,14 @@ function draw(dt){
     ctx.fillStyle=g.hp<g.max*0.35?'#ff8a7a':g.team===0?'#9fd0ff':'#ffaaa0';ctx.fillText(txt,p.x,p.y+5);
   }
   if(ad&&ad.active){
-    const p=w2s(ad.x1,ad.y1),atk=ad.en&&!ad.en.removed,lab=atk?'攻撃':ad.flag?'旗を取りに行く':'ここへ移動（ホイールで向きを回す）';
+    const p=w2s(ad.x1,ad.y1),atk=ad.en&&!ad.en.removed,lab=atk?'攻撃':ad.flag?'旗を取りに行く':mountHint||'ここへ移動（ホイールで向きを回す）';
     ctx.font='bold 13px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='left';
     ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(lab,p.x+16,p.y+22);
     ctx.fillStyle=atk?'#ffb0a3':'#b8ffc8';ctx.fillText(lab,p.x+16,p.y+22);
+  }
+  if(mountHint&&phase==='deploy'&&ld&&ld.dragSq){
+    const p=w2s(ld.x1,ld.y1);ctx.font='bold 14px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='left';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.85)';ctx.strokeText(mountHint,p.x+18,p.y-22);ctx.fillStyle=/足りない/.test(mountHint)?'#ffb0a3':'#b8ffc8';ctx.fillText(mountHint,p.x+18,p.y-22);
   }
   if(weather.key==='rain'){
     ctx.strokeStyle='rgba(180,200,230,.35)';ctx.lineWidth=1;ctx.beginPath();
@@ -2218,7 +2292,7 @@ function clearSel(){squads.forEach(s=>s.sel=false)}
 function issueMove(list,p,face){
   if(!list.length)return;
   // 自分の城壁・矢倉の上を指したら、そこへ登る
-  if(rampOwn(p.x,p.y,0)){const i=cellIdx(p.x,p.y);for(const s of list)orderMount(s,i);return}
+  {const i=rampNear(p.x,p.y);if(i>=0){mountList(list,i,p);return}}
   if(phase==='deploy')for(const s of list)s.onWall=false;
   const plan=planFor(list,p,face);
   if(phase==='deploy'){for(const pl of plan)placeDeploy(pl.s,pl.x,pl.y,pl.f);for(const pl of plan)settleDeploy(pl.s);return}
@@ -2425,7 +2499,7 @@ function endPtr(e){
   if(ld){
     const d=ld;ld=null;clearTimeout(d.lpT);
     if(d.pan&&d.panned)return;
-    if(d.dragSq&&d.box){if(!d.rotBase&&rampOwn(d.x1,d.y1,0)&&orderMount(d.dragSq,cellIdx(d.x1,d.y1))){refreshUI();return}settleDeploy(d.dragSq);if(d.rotBase)for(const b of d.rotBase)settleDeploy(b.s);return}
+    if(d.dragSq&&d.box){if(!d.rotBase&&d.dragSq.type!=='cav'){const ri=rampNear(d.x1,d.y1);if(ri>=0&&orderMount(d.dragSq,ri)){refreshUI();return}}settleDeploy(d.dragSq);if(d.rotBase)for(const b of d.rotBase)settleDeploy(b.s);return}
     if(d.box){
       const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
       if(!d.shift)clearSel();
@@ -2538,7 +2612,7 @@ window.addEventListener('keydown',e=>{
   if(k===' '){e.preventDefault();if(phase==='battle'){paused=!paused;refreshUI()}return}
   const fm={'1':'line','2':'column','3':'square','4':'wedge','5':'loose'}[k];
   if(fm){setFormation(fm);return}
-  if(k==='q')selectAll();else if(k==='h')cmdStop();else if(k==='c')cmdCharge();else if(k==='r')cmdRetreat();else if(k==='f')cmdFlag();else if(k==='n'){showNames=!showNames;refreshUI()}
+  if(k==='q')selectAll();else if(k==='h')cmdStop();else if(k==='c')cmdCharge();else if(k==='r')cmdRetreat();else if(k==='f')cmdFlag();else if(k==='g'&&mapType==='siege'&&siegeDef===0){const l=selectedOwn();autoMount(l.length?l:alive(0))}else if(k==='n'){showNames=!showNames;refreshUI()}
   else if(k==='escape'){if(tool)tool='';else clearSel();refreshUI()}
   else if(k==='+'||k===';'){zoomTo((zoomT?zoomT.z:cam.z)*1.3)}else if(k==='-'){zoomTo((zoomT?zoomT.z:cam.z)/1.3)}
 });
@@ -2720,6 +2794,10 @@ function runOrder(raw){
   // 旗を取る
   if(/旗/.test(t)&&/取|奪|狙|攻|行|向|持/.test(t)&&!/守|自分の旗|味方の旗|自軍の旗/.test(t)){cmdFlag(list);return done('敵の旗を取りに行く（途中の敵は攻撃する）')}
   // 守る
+  if(/城壁|矢倉|やぐら|壁の上|塀の上/.test(t)&&/登|上が|上に|配置|置|行|へ|入|守|乗/.test(t)&&!/敵/.test(t)){
+    const n=autoMount(list);
+    return n?done('城壁・矢倉に登る'):who+' → 城壁に登れなかった';
+  }
   if(/守|防衛|防御|固め/.test(t)){
     const p=findPlace(placeText+rest.replace(/守.*$/,''),centroid)||{x:flags[0].x+(siegeDef===0?0:160),y:flags[0].y,name:'自軍の本陣'};
     const q=freePoint(p.x,p.y,0);issueMove(list,q,0);return done(p.name+'を守る（その場で待機。殴られたら応戦）');
@@ -2897,6 +2975,7 @@ function refreshUI(full){
   document.querySelectorAll('#formG button').forEach(b=>{b.classList.toggle('on',sel.length>0&&sel.every(s=>s.form===b.dataset.f));b.disabled=!sel.length});
   for(const id of ['cStop','cCharge','cRetreat'])$(id).disabled=!sel.length||phase!=='battle';
   $('cFlag').disabled=!sel.length||(phase!=='battle'&&phase!=='deploy');
+  {const wb=$('cWall');wb.style.display=mapType==='siege'&&siegeDef===0&&phase!=='title'?'':'none';wb.disabled=!active}
   $('cFlag').classList.toggle('on',sel.length>0&&sel.every(s=>s.flagRun));
   $('cAll').disabled=!active;
   $('cNone').disabled=!sel.length;$('rL').disabled=$('rR').disabled=!sel.length||!active;
@@ -2930,6 +3009,7 @@ $('zIn').onclick=()=>zoomTo((zoomT?zoomT.z:cam.z)*1.4);$('zOut').onclick=()=>zoo
 $('backB').onclick=goBack;$('cNone').onclick=()=>{clearSel();refreshUI()};
 $('mBox').onclick=()=>{boxMode=!boxMode;refreshUI()};$('mAdd').onclick=()=>{addMode=!addMode;refreshUI()};
 $('rL').onclick=()=>rotateSel(-Math.PI/8);$('rR').onclick=()=>rotateSel(Math.PI/8);
+$('cWall').onclick=()=>{const l=selectedOwn();autoMount(l.length?l:alive(0))};
 $('cStop').onclick=cmdStop;$('cCharge').onclick=cmdCharge;$('cRetreat').onclick=cmdRetreat;$('cFlag').onclick=cmdFlag;$('cAll').onclick=selectAll;
 document.querySelectorAll('#titleO [data-d]').forEach(b=>b.addEventListener('click',()=>{diffKey=b.dataset.d;diff=DIFF[diffKey];newBattle(false)}));
 $('againSame').onclick=()=>newBattle(true);$('againNew').onclick=()=>newBattle(false);
@@ -2949,7 +3029,7 @@ function helpHTML(){
   for(const k in SIZE)h+='<tr><td>'+SIZE[k].name+'</td><td>小隊の'+SIZE[k].mul+'倍</td><td>'+(SIZE[k].bars?'マークの上に縦線'+SIZE[k].bars+'本':'線なし')+'</td></tr>';
   h+='</table><p class="muted">中隊・大隊は大きな1つの部隊として動く。人数が多いぶん横幅と奥行きも大きくなる。</p>';
   h+='<h2>資金（両軍とも同じルール）</h2><ul><li>最初の資金は両軍とも'+START_MONEY+'</li><li>開戦後、時間で増える（1秒に'+INCOME+'）。敵を倒しても増えない</li><li><b>増えないモード</b>（タイトル画面で選ぶ）：時間でも増えない。最初の資金の使い残りだけで戦う</li><li>戦闘中も下のボタンで部隊を雇える（自軍本陣に現れる）。部隊数の上限はなし</li></ul>';
-  h+='<h2>操作（ボタンはすべて画面下にまとまっています）</h2><ul><li><b>iPad・スマホ</b>：1本指で地面をなぞると画面が動く。2本指でつまむとズーム（右上の「＋」「－」「全体」ボタンでも）。部隊をタップで選択、選んだ部隊を指でつかんで行き先へ引っぱる。地面を長押ししてからなぞると範囲選択（「範囲」をオンにすると、なぞるだけで範囲選択）。「追加」をオンにするとタップで複数の部隊を選べる。「向き」の左右ボタンで選んだ部隊を回す。部隊や矢印を画面の端まで引っぱると画面がその方向へ動く。左下の「戻る」で遊び方を閉じる・タイトルへ・ゲーム選択へ</li><li><b>矢印で移動</b>：自軍の小隊を掴んでドラッグ → 行き先まで矢印が出て、離した場所へ移動。敵の上で離すと攻撃、敵の旗の上で離すと旗取り。複数の小隊は「かたまり」で並ぶ（前に近接部隊、後ろに弓兵）</li><li><b>向きを回す</b>：部隊をつかんだまま（ボタンを押したまま）マウスホイールを回すと、選んでいる部隊がかたまりごと自由に回る。配置中はその場ですぐ回る。戦闘中は、矢印を出しているときは行き先での向き、矢印を出さずにつかんでいるときはその場で回った位置へ動く。つかんでいないときのホイールはズーム</li><li><b>ダブルタップで回す</b>：部隊をすばやく2回タップ（ダブルクリック）し、2回目は押したまま指を動かすと、指の方向を向くように選んでいる部隊がかたまりごと回る（スマホでも使える）</li><li><b>攻撃するのは指示した敵だけ</b>：移動中は敵がいても寄り道せずに進む。待機中に襲われたら近くの敵に応戦する（隊ごと追いかけはしない）。待機中の弓兵だけは、射程内の敵を自動で撃つ</li><li><b>築城（攻城戦で守る側）</b>：開戦前に「築城」で部品を選び、戦場をドラッグして置く（自由・直線・四角）。「部隊」に戻すと部隊を動かせる。下書きの城を呼び出して直すこともできる。「消す」はなぞった所、「全部消す」は城全体を消し、「1つ戻る」（Ctrl+Z）で前の状態に戻す</li><li><b>城と布陣の保存</b>：築城の欄で名前を入れて「保存」を押すと、城と、その時の部隊の配置（城壁の上の部隊も）をこのブラウザに残す。同じ名前なら上書き。「保存した城…」から選ぶと城と布陣をまとめて呼び出す。次に守る側で遊ぶときは、最後に使った保存城と布陣が最初から置かれる。保存はこの端末・このブラウザの中だけ</li><li><b>布陣の記憶</b>：開戦したときの布陣を覚えておき、「同じ地形でもう一度」では自動で、ほかの戦場でも配置中の「前回の布陣」ボタンで並べ直せる</li><li><b>城壁・矢倉の上</b>：部隊を自分の城壁・矢倉の上へドラッグ（戦闘中は矢印）すると登る。騎兵は登れない。上の兵は壁越しに撃て、受ける矢は3割、近接攻撃は受けない。矢倉は1つに1小隊（30人）登れる。上では矢が少しずつ補給される。移動を命じると降りる。地上からの矢は城壁・矢倉・閉じた城門を越えない</li><li><b>密集</b>：戦闘中に2部隊以上を動かすと、矢印の先の一か所にぎゅっと集まる（弓兵は少し後ろ）。配置中は重ならないように並ぶ</li><li><b>チャットで指示（参謀）</b>：右下の欄に日本語で打つ（Enterキーで入力欄へ）。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「重装歩兵は本陣を守れ」「選択中の部隊は前進」「全軍待機」「一番近い敵に突撃」「弱った敵を攻撃」「騎兵は峠へ」「全軍ここに集合」。部隊の指定がなければ選択中の部隊（なければ全軍）。ゲームの中で読み取り、外部には送らない</li><li><b>部隊の番号</b>：兵種ごとに雇った順の番号が付く（マークの左下の丸）。チャットで「歩兵1番隊は森2へ」「弓兵1と3番隊は丘1へ」「槍兵2〜4番隊は城門1を守れ」「騎兵1番隊で敵の弓兵2番隊を攻撃」「3番隊は前進」（全兵種の3番）のように呼べる。全滅・解散した番号は使い回さない</li><li><b>目印の番号</b>：丘・森・峠・橋・浅瀬・城門に番号が付く。「地名」ボタン（N）で表示を切り替え</li><li><b>旗取り（F）</b>：選んだ小隊が敵の旗へ向かう。途中で近くに敵がいれば自動で攻撃し、倒したらまた旗へ。配置中に押すと開戦と同時に出発</li><li>クリック：小隊を選択（Shiftで追加）／何もない地面からドラッグ（マウス）：範囲選択</li><li>選択中に地面をクリック：そこへ移動／右ドラッグ：ドラッグした方向を向いて布陣</li><li>カメラ：ホイールでズーム、WASD・矢印キーで移動、右上のミニマップをクリック。スマホは2本指で移動・拡大</li><li>キー：1〜5 陣形、Q 全選択、H 待機、C 突撃、R 退却、F 旗取り、N 地名、Esc 選択解除、Space 一時停止</li></ul>';
+  h+='<h2>操作（ボタンはすべて画面下にまとまっています）</h2><ul><li><b>iPad・スマホ</b>：1本指で地面をなぞると画面が動く。2本指でつまむとズーム（右上の「＋」「－」「全体」ボタンでも）。部隊をタップで選択、選んだ部隊を指でつかんで行き先へ引っぱる。地面を長押ししてからなぞると範囲選択（「範囲」をオンにすると、なぞるだけで範囲選択）。「追加」をオンにするとタップで複数の部隊を選べる。「向き」の左右ボタンで選んだ部隊を回す。部隊や矢印を画面の端まで引っぱると画面がその方向へ動く。左下の「戻る」で遊び方を閉じる・タイトルへ・ゲーム選択へ</li><li><b>矢印で移動</b>：自軍の小隊を掴んでドラッグ → 行き先まで矢印が出て、離した場所へ移動。敵の上で離すと攻撃、敵の旗の上で離すと旗取り。複数の小隊は「かたまり」で並ぶ（前に近接部隊、後ろに弓兵）</li><li><b>向きを回す</b>：部隊をつかんだまま（ボタンを押したまま）マウスホイールを回すと、選んでいる部隊がかたまりごと自由に回る。配置中はその場ですぐ回る。戦闘中は、矢印を出しているときは行き先での向き、矢印を出さずにつかんでいるときはその場で回った位置へ動く。つかんでいないときのホイールはズーム</li><li><b>ダブルタップで回す</b>：部隊をすばやく2回タップ（ダブルクリック）し、2回目は押したまま指を動かすと、指の方向を向くように選んでいる部隊がかたまりごと回る（スマホでも使える）</li><li><b>攻撃するのは指示した敵だけ</b>：移動中は敵がいても寄り道せずに進む。待機中に襲われたら近くの敵に応戦する（隊ごと追いかけはしない）。待機中の弓兵だけは、射程内の敵を自動で撃つ</li><li><b>築城（攻城戦で守る側）</b>：開戦前に「築城」で部品を選び、戦場をドラッグして置く（自由・直線・四角）。「部隊」に戻すと部隊を動かせる。下書きの城を呼び出して直すこともできる。「消す」はなぞった所、「全部消す」は城全体を消し、「1つ戻る」（Ctrl+Z）で前の状態に戻す</li><li><b>城と布陣の保存</b>：築城の欄で名前を入れて「保存」を押すと、城と、その時の部隊の配置（城壁の上の部隊も）をこのブラウザに残す。同じ名前なら上書き。「保存した城…」から選ぶと城と布陣をまとめて呼び出す。次に守る側で遊ぶときは、最後に使った保存城と布陣が最初から置かれる。保存はこの端末・このブラウザの中だけ</li><li><b>布陣の記憶</b>：開戦したときの布陣を覚えておき、「同じ地形でもう一度」では自動で、ほかの戦場でも配置中の「前回の布陣」ボタンで並べ直せる</li><li><b>城壁・矢倉の上</b>：「城壁へ」ボタン（Gキー）で、選んだ部隊（選んでいなければ全部隊）を敵に近い側の城壁・矢倉へ自動で振り分けて登らせる（弓兵が先、矢倉を優先）。チャットで「弓兵は城壁へ」でもよい。自分で置くときは、部隊を城壁の近くまで引っぱると吸い付き、登る位置が緑で出る（赤は空きが足りない）。部隊を自分の城壁・矢倉の上へドラッグ（戦闘中は矢印）すると登る。騎兵は登れない。上の兵は壁越しに撃て、受ける矢は3割、近接攻撃は受けない。矢倉は1つに1小隊（30人）登れる。上では矢が少しずつ補給される。移動を命じると降りる。地上からの矢は城壁・矢倉・閉じた城門を越えない</li><li><b>密集</b>：戦闘中に2部隊以上を動かすと、矢印の先の一か所にぎゅっと集まる（弓兵は少し後ろ）。配置中は重ならないように並ぶ</li><li><b>チャットで指示（参謀）</b>：右下の欄に日本語で打つ（Enterキーで入力欄へ）。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「重装歩兵は本陣を守れ」「選択中の部隊は前進」「全軍待機」「一番近い敵に突撃」「弱った敵を攻撃」「騎兵は峠へ」「全軍ここに集合」。部隊の指定がなければ選択中の部隊（なければ全軍）。ゲームの中で読み取り、外部には送らない</li><li><b>部隊の番号</b>：兵種ごとに雇った順の番号が付く（マークの左下の丸）。チャットで「歩兵1番隊は森2へ」「弓兵1と3番隊は丘1へ」「槍兵2〜4番隊は城門1を守れ」「騎兵1番隊で敵の弓兵2番隊を攻撃」「3番隊は前進」（全兵種の3番）のように呼べる。全滅・解散した番号は使い回さない</li><li><b>目印の番号</b>：丘・森・峠・橋・浅瀬・城門に番号が付く。「地名」ボタン（N）で表示を切り替え</li><li><b>旗取り（F）</b>：選んだ小隊が敵の旗へ向かう。途中で近くに敵がいれば自動で攻撃し、倒したらまた旗へ。配置中に押すと開戦と同時に出発</li><li>クリック：小隊を選択（Shiftで追加）／何もない地面からドラッグ（マウス）：範囲選択</li><li>選択中に地面をクリック：そこへ移動／右ドラッグ：ドラッグした方向を向いて布陣</li><li>カメラ：ホイールでズーム、WASD・矢印キーで移動、右上のミニマップをクリック。スマホは2本指で移動・拡大</li><li>キー：1〜5 陣形、Q 全選択、H 待機、C 突撃、R 退却、F 旗取り、N 地名、Esc 選択解除、Space 一時停止</li></ul>';
   h+='<h2>兵種（マーク）</h2><table><tr><th>マーク</th><th>兵種</th><th>人数（小隊）</th><th>資金（小隊）</th><th>得意</th><th>苦手</th><th>特徴</th></tr>';
   for(const k in UT){const T=UT[k];h+='<tr><td>'+svgIcon(k,'#9fd0ff',26)+'</td><td>'+T.name+'</td><td>'+T.men+'</td><td>'+T.cost+'</td><td>'+T.good+'</td><td>'+T.bad+'</td><td>'+T.desc+'</td></tr>'}
   h+='</table><p class="muted">戦場では、マークの横の数字がその小隊の残り人数。オレンジの点は交戦中。</p>';
