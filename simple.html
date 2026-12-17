@@ -26,6 +26,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-famil
 #wrap{flex:1;position:relative;min-height:0}
 canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
 #bar{display:flex;gap:8px;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap;justify-content:center}
+#bar,button{touch-action:manipulation}
 button{font:inherit;font-size:14px;color:var(--text);background:#2a3644;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
 button:hover:not(:disabled){background:#344456}
 button:disabled{opacity:.4;cursor:not-allowed}
@@ -96,6 +97,8 @@ button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-w
     </div>
   </div>
   <div id="bar">
+    <button id="bBack" title="ひとつ前の画面に戻る">← 戻る</button>
+    <span class="sep"></span>
     <button id="bSoldier">歩兵<span class="c">50</span><span class="k">1</span></button>
     <button id="bArcher">弓兵<span class="c">70</span><span class="k">2</span></button>
     <button id="bKnight">重装兵<span class="c">120</span><span class="k">3</span></button>
@@ -589,6 +592,14 @@ window.addEventListener('keydown',e=>{
 });
 document.querySelectorAll('#menu [data-d]').forEach(b=>b.onclick=()=>reset(b.dataset.d));
 $('again').onclick=()=>reset(diffKey);
+// 左下の「戻る」：戦闘中 → 難易度選択へ（2回押す）／難易度選択 → ゲーム選択へ
+let backArm=0;
+$('bBack').onclick=()=>{
+  if(state==='play'){if(Date.now()-backArm>3000){backArm=Date.now();toast('もう一度「戻る」を押すと難易度選択に戻る（この戦いは終わる）');return}}
+  if(state==='play'||state==='over'){backArm=0;$('over').classList.add('hidden');$('menu').classList.remove('hidden');state='menu';return}
+  if(history.length>1)history.back();else location.href='./';
+};
+document.addEventListener('gesturestart',e=>e.preventDefault());
 $('toMenu').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');state='menu'};
 
 /* ---------- loop ---------- */

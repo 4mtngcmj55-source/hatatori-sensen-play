@@ -62,7 +62,12 @@ button svg{display:block}
 .dlg button{display:inline-flex;flex-direction:row;font-size:14px;padding:6px 14px}
 .row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
 .muted{color:var(--muted)}
-@media (max-width:700px){#mini{width:140px;height:84px}#info{max-width:calc(100% - 160px);font-size:11px}button{min-width:40px;padding:2px 6px}}
+#zoomC{position:absolute;right:8px;top:136px;display:flex;flex-direction:column;gap:6px;z-index:2}
+#zoomC button{width:52px;min-height:48px;font-size:22px;font-weight:700;background:rgba(44,41,34,.9)}
+#zoomC button.t{font-size:13px}
+#backB{min-width:64px;font-size:13px}
+#bar,button,#zoomC{touch-action:manipulation}
+@media (max-width:700px){#zoomC{top:100px}#mini{width:140px;height:84px}#info{max-width:calc(100% - 160px);font-size:11px}button{min-width:40px;padding:2px 6px}}
 </style>
 </head>
 <body>
@@ -70,6 +75,7 @@ button svg{display:block}
   <div id="wrap">
     <canvas id="c"></canvas>
     <canvas id="mini" width="200" height="120"></canvas>
+    <div id="zoomC"><button id="zIn" title="ズームイン（＋キー）">＋</button><button id="zOut" title="ズームアウト（－キー）">－</button><button id="zFit" class="t" title="戦場全体を表示">全体</button></div>
     <div id="info"></div>
     <div id="toast"></div>
     <div id="chat">
@@ -130,6 +136,7 @@ button svg{display:block}
     </div>
   </div>
   <div id="bar">
+    <button id="backB" title="ひとつ前の画面に戻る"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M15 4.5L7.5 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span>戻る</span></button>
     <div class="grp money" title="資金：時間で増え、敵を倒すとボーナス">
       <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="#f2c14e" stroke="#8a6a1c" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H10a2 2 0 000 4h4.5" fill="none" stroke="#6b5214" stroke-width="1.8" stroke-linecap="round"/></svg>
       <div><b id="moneyV">0</b><small id="incV"></small><small id="emV" style="color:#ffaaa0"></small></div>
@@ -148,8 +155,17 @@ button svg{display:block}
       <button data-f="wedge">楔形<span class="k">4</span></button>
       <button data-f="loose">散開<span class="k">5</span></button>
     </div>
-    <div class="grp" id="ordG"><span class="lbl">命令</span>
+    <div class="grp" id="selG"><span class="lbl">選択</span>
       <button id="cAll">全選択<span class="k">Q</span></button>
+      <button id="cNone" title="選択を外す">解除<span class="k">Esc</span></button>
+      <button id="mBox" title="オンのとき、地面を指でなぞると範囲選択（オフのときは画面が動く。オフでも地面を長押ししてからなぞれば範囲選択）">範囲<span class="k">なぞる</span></button>
+      <button id="mAdd" title="オンのとき、タップした部隊を選択に追加・外す（Shiftキーと同じ）">追加<span class="k">複数</span></button>
+    </div>
+    <div class="grp" id="rotG"><span class="lbl">向き</span>
+      <button id="rL" title="選んだ部隊を左に回す"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M8.5 4.5H4.5v4M5.2 8.3A7.5 7.5 0 1 1 4.6 13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="k">左へ</span></button>
+      <button id="rR" title="選んだ部隊を右に回す"><svg viewBox="0 0 24 24" width="22" height="22"><path transform="matrix(-1 0 0 1 24 0)" d="M8.5 4.5H4.5v4M5.2 8.3A7.5 7.5 0 1 1 4.6 13" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="k">右へ</span></button>
+    </div>
+    <div class="grp" id="ordG"><span class="lbl">命令</span>
       <button id="cStop">待機<span class="k">H</span></button>
       <button id="cCharge">突撃<span class="k">C</span></button>
       <button id="cRetreat">退却<span class="k">R</span></button>
@@ -2275,6 +2291,7 @@ function buySquad(type){
     }
     if(!spot)spot={x:rand(100,DEPLOY_X-100),y:rand(150,H-150)};
     placeDeploy(s,spot.x,spot.y,0);settleDeploy(s);clearSel();s.sel=true;
+    {const q=w2s(s.x,s.y);if(q.x<40||q.y<40||q.x>cssW-40||q.y>cssH-40){zoomT=null;cam.x=s.x;cam.y=s.y;clampCam()}} // 画面の外なら見える所へ
   }else{
     const q=freePoint(bases[0].x+140,bases[0].y+rand(-150,150),0);s.x=q.x;s.y=q.y;snapMen(s);settleDeploy(s);
     toast(T.name+SIZE[buySize].name+'が本陣に到着','good');
@@ -2299,6 +2316,7 @@ function hitSquad(w,team){
 
 /* ================= 入力 ================= */
 const ptrs=new Map();let gest=null,ld=null,rd=null,md=null,ad=null,rt=null,lastDown=null;
+let boxMode=false,addMode=false,lastPtr=null,backArm=0; // 範囲選択モード・追加選択モード（指での操作用）
 function local(e){const r=cvs.getBoundingClientRect();return{sx:e.clientX-r.left,sy:e.clientY-r.top}}
 cvs.addEventListener('contextmenu',e=>e.preventDefault());
 cvs.addEventListener('pointerdown',e=>{
@@ -2311,10 +2329,10 @@ cvs.addEventListener('pointerdown',e=>{
   const w=s2w(sx,sy);
   if(e.button===2){rd={x0:w.x,y0:w.y,x1:w.x,y1:w.y};return}
   if(canBuild()&&tool){buildDown(w);return}
-  const own=hitSquad(w,0);
+  const own=hitSquad(w,0),touch=e.pointerType!=='mouse',sh=e.shiftKey||addMode;
   // ダブルタップ（2回目を押したまま動かす）で向きを回す
   const now=performance.now();
-  if(own&&!e.shiftKey&&lastDown&&now-lastDown.t<380&&Math.hypot(sx-lastDown.sx,sy-lastDown.sy)<30){
+  if(own&&!sh&&lastDown&&now-lastDown.t<380&&Math.hypot(sx-lastDown.sx,sy-lastDown.sy)<30){
     clearSel();
     if(lastDown.sel.includes(own))for(const q of lastDown.sel){if(!q.removed)q.sel=true}else own.sel=true;
     const sel=selectedOwn();let cx=0,cy=0;for(const s of sel){cx+=s.x;cy+=s.y}cx/=sel.length;cy/=sel.length;
@@ -2322,17 +2340,20 @@ cvs.addEventListener('pointerdown',e=>{
     lastDown=null;refreshUI();return;
   }
   lastDown=own?{t:now,sx,sy,sel:selectedOwn()}:null;
-  if(phase==='battle'&&own&&!e.shiftKey){
+  if(phase==='battle'&&own&&!sh){
     if(!own.sel){clearSel();own.sel=true;refreshUI()}
     ad={x1:w.x,y1:w.y,sx,sy,active:false,from:own,en:null};
     return;
   }
-  ld={x0:w.x,y0:w.y,x1:w.x,y1:w.y,sx,sy,box:false,shift:e.shiftKey,dragSq:(phase==='deploy'&&own)?own:null,ox:own?own.x-w.x:0,oy:own?own.y-w.y:0};
-  if(ld.dragSq&&!ld.dragSq.sel&&!e.shiftKey){clearSel();ld.dragSq.sel=true;refreshUI()}
+  // 指で何もない地面をなぞると画面が動く。長押ししてからなぞると範囲選択（「範囲」オンなら最初から範囲選択）
+  const L=ld={x0:w.x,y0:w.y,x1:w.x,y1:w.y,sx,sy,box:false,shift:sh,dragSq:(phase==='deploy'&&own&&!sh)?own:null,ox:own?own.x-w.x:0,oy:own?own.y-w.y:0,
+    pan:touch&&!own&&!boxMode,panned:false,cx:cam.x,cy:cam.y};
+  if(L.pan)L.lpT=setTimeout(()=>{if(ld===L&&!L.panned){L.pan=false;L.box=true;try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}}},450);
+  if(ld.dragSq&&!ld.dragSq.sel){clearSel();ld.dragSq.sel=true;refreshUI()}
 });
 cvs.addEventListener('pointermove',e=>{
   const {sx,sy}=local(e);const pp=ptrs.get(e.pointerId);if(pp){pp.sx=sx;pp.sy=sy}
-  const w=s2w(sx,sy);hover=w;
+  const w=s2w(sx,sy);hover=w;if(pp)lastPtr={sx,sy};
   if(gest){
     if(ptrs.size===2){
       const [a,b]=[...ptrs.values()],d=Math.max(10,Math.hypot(a.sx-b.sx,a.sy-b.sy)),mx=(a.sx+b.sx)/2,my=(a.sy+b.sy)/2;
@@ -2354,6 +2375,11 @@ cvs.addEventListener('pointermove',e=>{
   if(ad){ad.x1=w.x;ad.y1=w.y;if(Math.hypot(sx-ad.sx,sy-ad.sy)>8)ad.active=true;ad.en=hitSquad(w,1);ad.flag=!ad.en&&nearEnemyFlag(w);return}
   if(rd){rd.x1=w.x;rd.y1=w.y}
   if(ld){
+    if(ld.pan){
+      if(!ld.panned&&Math.hypot(sx-ld.sx,sy-ld.sy)>8){ld.panned=true;clearTimeout(ld.lpT)}
+      if(ld.panned){zoomT=null;cam.x=ld.cx-(sx-ld.sx)/cam.z;cam.y=ld.cy-(sy-ld.sy)/cam.z;clampCam()}
+      return;
+    }
     ld.x1=w.x;ld.y1=w.y;
     if(Math.hypot(sx-ld.sx,sy-ld.sy)>8)ld.box=true;
     if(ld.box&&ld.dragSq){ld.dragSq.onWall=false;placeDeploy(ld.dragSq,w.x+ld.ox,w.y+ld.oy,null);ld.rotBase=null}
@@ -2397,7 +2423,8 @@ function endPtr(e){
     return;
   }
   if(ld){
-    const d=ld;ld=null;
+    const d=ld;ld=null;clearTimeout(d.lpT);
+    if(d.pan&&d.panned)return;
     if(d.dragSq&&d.box){if(!d.rotBase&&rampOwn(d.x1,d.y1,0)&&orderMount(d.dragSq,cellIdx(d.x1,d.y1))){refreshUI();return}settleDeploy(d.dragSq);if(d.rotBase)for(const b of d.rotBase)settleDeploy(b.s);return}
     if(d.box){
       const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
@@ -2413,7 +2440,7 @@ function endPtr(e){
   }
 }
 cvs.addEventListener('pointerup',endPtr);
-cvs.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);ld=null;rd=null;md=null;ad=null;rt=null;bd=null;if(ptrs.size===0)gest=null});
+cvs.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);if(ld)clearTimeout(ld.lpT);ld=null;rd=null;md=null;ad=null;rt=null;bd=null;if(ptrs.size===0)gest=null});
 cvs.addEventListener('pointerleave',()=>{hover=null});
 // 選んだ部隊を、かたまりの真ん中を中心に ang だけ回した位置と向き
 function rotPlan(list,ang){
@@ -2462,6 +2489,42 @@ let miniDown=false;
 mini.addEventListener('pointerdown',e=>{miniDown=true;try{mini.setPointerCapture(e.pointerId)}catch(_){}miniJump(e)});
 mini.addEventListener('pointermove',e=>{if(miniDown)miniJump(e)});
 mini.addEventListener('pointerup',()=>{miniDown=false});
+// 部隊や矢印を画面の端まで引っぱると、画面がその方向へ動く
+function edgePan(dt){
+  if(!lastPtr||!ptrs.size||gest)return;
+  if(!((ad&&ad.active)||(ld&&ld.box&&!ld.pan)))return;
+  const m=48;let vx=0,vy=0;
+  if(lastPtr.sx<m)vx=-1;else if(lastPtr.sx>cssW-m)vx=1;
+  if(lastPtr.sy<m)vy=-1;else if(lastPtr.sy>cssH-m)vy=1;
+  if(!vx&&!vy)return;
+  const v=650/cam.z*dt;zoomT=null;cam.x+=vx*v;cam.y+=vy*v;clampCam();
+  const w=s2w(lastPtr.sx,lastPtr.sy);
+  if(ad){ad.x1=w.x;ad.y1=w.y;ad.en=hitSquad(w,1);ad.flag=!ad.en&&nearEnemyFlag(w)}
+  if(ld){ld.x1=w.x;ld.y1=w.y;if(ld.dragSq){ld.dragSq.onWall=false;placeDeploy(ld.dragSq,w.x+ld.ox,w.y+ld.oy,null)}}
+}
+// 選んだ部隊の向きを回す（配置中はその場で、戦闘中は回った向きへ）
+function rotateSel(da){
+  const list=selectedOwn().filter(s=>!s.onWall);if(!list.length)return;
+  if(phase==='deploy'){for(const p of rotPlan(list.map(s=>({s,x:s.x,y:s.y,f:s.f})),da))placeDeploy(p.s,p.x,p.y,p.f);for(const s of list)settleDeploy(s)}
+  else if(phase==='battle'){
+    const moving=list.filter(s=>s.dest&&s.dest.mount==null),still=list.filter(s=>!moving.includes(s));
+    for(const s of moving)s.dest.f=(s.dest.f!=null?s.dest.f:Math.atan2(s.dest.y-s.y,s.dest.x-s.x))+da;
+    if(still.length===1){const s=still[0];s.restF=(s.restF!=null?s.restF:s.f)+da}
+    else if(still.length)for(const p of rotPlan(still.map(s=>({s,x:s.x,y:s.y,f:s.restF!=null?s.restF:s.f})),da)){const q=freePoint(p.x,p.y,0);p.s.dest={x:q.x,y:q.y,f:p.f};p.s.target=null;p.s.restF=null;p.s.flagRun=false}
+  }
+  refreshUI();
+}
+// 左下の「戻る」：遊び方 → 閉じる／配置・戦闘中 → タイトルへ（2回押す）／タイトル → ゲーム選択へ
+function goBack(){
+  if(!$('helpO').classList.contains('hidden')){$('helpO').classList.add('hidden');if(phase==='battle')paused=helpWasPaused;refreshUI();return}
+  if(phase==='deploy'||phase==='battle'||phase==='over'){
+    if(phase!=='over'&&alive(0).length&&Date.now()-backArm>3000){backArm=Date.now();toast(phase==='battle'?'もう一度「戻る」を押すとタイトルへ戻る（この戦いは終わる）':'もう一度「戻る」を押すとタイトルへ戻る（今の配置は消える）','info');return}
+    backArm=0;phase='title';paused=false;tool='';bd=null;
+    for(const id of ['overO','helpO'])$(id).classList.add('hidden');$('titleO').classList.remove('hidden');refreshUI(true);return;
+  }
+  if(history.length>1)history.back();else location.href='./';
+}
+document.addEventListener('gesturestart',e=>e.preventDefault()); // iPad で画面全体が拡大されるのを防ぐ
 const keys=new Set();
 window.addEventListener('keydown',e=>{
   // 入力欄で文字を打っている間は、ゲームのキー操作をしない
@@ -2732,7 +2795,7 @@ function chatSend(text){
 const toastBox=$('toast');
 function toast(text,kind){
   // 大事なお知らせ（旗・城門・全滅・出陣準備・資金不足）だけを出す
-  if(!/旗|城|本陣のまわり|全滅|資金が足りない|出陣準備|敵将|1つ以上|布陣/.test(text))return;
+  if(!/旗|城|本陣のまわり|全滅|資金が足りない|出陣準備|敵将|1つ以上|布陣|タイトル/.test(text))return;
   const m=document.createElement('div');m.className='msg'+(kind?' '+kind:'');m.textContent=text;toastBox.appendChild(m);
   while(toastBox.children.length>3)toastBox.removeChild(toastBox.firstChild);
   setTimeout(()=>{m.style.opacity='0';setTimeout(()=>m.remove(),450)},3000);
@@ -2836,6 +2899,8 @@ function refreshUI(full){
   $('cFlag').disabled=!sel.length||(phase!=='battle'&&phase!=='deploy');
   $('cFlag').classList.toggle('on',sel.length>0&&sel.every(s=>s.flagRun));
   $('cAll').disabled=!active;
+  $('cNone').disabled=!sel.length;$('rL').disabled=$('rR').disabled=!sel.length||!active;
+  $('mBox').classList.toggle('on',boxMode);$('mAdd').classList.toggle('on',addMode);
   const nb=$('nameB');if(nb)nb.classList.toggle('on',showNames);
   const pb=$('pauseB');if(pb){pb.classList.toggle('on',paused);pb.firstChild.textContent=paused?'再開':'一時停止';pb.disabled=phase!=='battle'}
   document.querySelectorAll('#ctlG [data-sp]').forEach(b=>{b.classList.toggle('on',!paused&&speed===+b.dataset.sp);b.disabled=phase!=='battle'});
@@ -2861,6 +2926,10 @@ document.querySelectorAll('#holdSel [data-hold]').forEach(b=>b.addEventListener(
   $('holdDesc').textContent=holdLimit?'攻城戦で、守る側が'+holdLimit/60+'分間旗を守り切れば勝ち':'時間で勝敗は決まらない（旗か全滅で決まる）';
 }));
 document.querySelectorAll('#sizeG [data-size]').forEach(b=>b.addEventListener('click',()=>{buySize=b.dataset.size;refreshUI()}));
+$('zIn').onclick=()=>zoomTo((zoomT?zoomT.z:cam.z)*1.4);$('zOut').onclick=()=>zoomTo((zoomT?zoomT.z:cam.z)/1.4);$('zFit').onclick=()=>{zoomT=null;fitCam()};
+$('backB').onclick=goBack;$('cNone').onclick=()=>{clearSel();refreshUI()};
+$('mBox').onclick=()=>{boxMode=!boxMode;refreshUI()};$('mAdd').onclick=()=>{addMode=!addMode;refreshUI()};
+$('rL').onclick=()=>rotateSel(-Math.PI/8);$('rR').onclick=()=>rotateSel(Math.PI/8);
 $('cStop').onclick=cmdStop;$('cCharge').onclick=cmdCharge;$('cRetreat').onclick=cmdRetreat;$('cFlag').onclick=cmdFlag;$('cAll').onclick=selectAll;
 document.querySelectorAll('#titleO [data-d]').forEach(b=>b.addEventListener('click',()=>{diffKey=b.dataset.d;diff=DIFF[diffKey];newBattle(false)}));
 $('againSame').onclick=()=>newBattle(true);$('againNew').onclick=()=>newBattle(false);
@@ -2880,7 +2949,7 @@ function helpHTML(){
   for(const k in SIZE)h+='<tr><td>'+SIZE[k].name+'</td><td>小隊の'+SIZE[k].mul+'倍</td><td>'+(SIZE[k].bars?'マークの上に縦線'+SIZE[k].bars+'本':'線なし')+'</td></tr>';
   h+='</table><p class="muted">中隊・大隊は大きな1つの部隊として動く。人数が多いぶん横幅と奥行きも大きくなる。</p>';
   h+='<h2>資金（両軍とも同じルール）</h2><ul><li>最初の資金は両軍とも'+START_MONEY+'</li><li>開戦後、時間で増える（1秒に'+INCOME+'）。敵を倒しても増えない</li><li><b>増えないモード</b>（タイトル画面で選ぶ）：時間でも増えない。最初の資金の使い残りだけで戦う</li><li>戦闘中も下のボタンで部隊を雇える（自軍本陣に現れる）。部隊数の上限はなし</li></ul>';
-  h+='<h2>操作（ボタンはすべて画面下にまとまっています）</h2><ul><li><b>矢印で移動</b>：自軍の小隊を掴んでドラッグ → 行き先まで矢印が出て、離した場所へ移動。敵の上で離すと攻撃、敵の旗の上で離すと旗取り。複数の小隊は「かたまり」で並ぶ（前に近接部隊、後ろに弓兵）</li><li><b>向きを回す</b>：部隊をつかんだまま（ボタンを押したまま）マウスホイールを回すと、選んでいる部隊がかたまりごと自由に回る。配置中はその場ですぐ回る。戦闘中は、矢印を出しているときは行き先での向き、矢印を出さずにつかんでいるときはその場で回った位置へ動く。つかんでいないときのホイールはズーム</li><li><b>ダブルタップで回す</b>：部隊をすばやく2回タップ（ダブルクリック）し、2回目は押したまま指を動かすと、指の方向を向くように選んでいる部隊がかたまりごと回る（スマホでも使える）</li><li><b>攻撃するのは指示した敵だけ</b>：移動中は敵がいても寄り道せずに進む。待機中に襲われたら近くの敵に応戦する（隊ごと追いかけはしない）。待機中の弓兵だけは、射程内の敵を自動で撃つ</li><li><b>築城（攻城戦で守る側）</b>：開戦前に「築城」で部品を選び、戦場をドラッグして置く（自由・直線・四角）。「部隊」に戻すと部隊を動かせる。下書きの城を呼び出して直すこともできる。「消す」はなぞった所、「全部消す」は城全体を消し、「1つ戻る」（Ctrl+Z）で前の状態に戻す</li><li><b>城と布陣の保存</b>：築城の欄で名前を入れて「保存」を押すと、城と、その時の部隊の配置（城壁の上の部隊も）をこのブラウザに残す。同じ名前なら上書き。「保存した城…」から選ぶと城と布陣をまとめて呼び出す。次に守る側で遊ぶときは、最後に使った保存城と布陣が最初から置かれる。保存はこの端末・このブラウザの中だけ</li><li><b>布陣の記憶</b>：開戦したときの布陣を覚えておき、「同じ地形でもう一度」では自動で、ほかの戦場でも配置中の「前回の布陣」ボタンで並べ直せる</li><li><b>城壁・矢倉の上</b>：部隊を自分の城壁・矢倉の上へドラッグ（戦闘中は矢印）すると登る。騎兵は登れない。上の兵は壁越しに撃て、受ける矢は3割、近接攻撃は受けない。矢倉は1つに1小隊（30人）登れる。上では矢が少しずつ補給される。移動を命じると降りる。地上からの矢は城壁・矢倉・閉じた城門を越えない</li><li><b>密集</b>：戦闘中に2部隊以上を動かすと、矢印の先の一か所にぎゅっと集まる（弓兵は少し後ろ）。配置中は重ならないように並ぶ</li><li><b>チャットで指示（参謀）</b>：右下の欄に日本語で打つ（Enterキーで入力欄へ）。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「重装歩兵は本陣を守れ」「選択中の部隊は前進」「全軍待機」「一番近い敵に突撃」「弱った敵を攻撃」「騎兵は峠へ」「全軍ここに集合」。部隊の指定がなければ選択中の部隊（なければ全軍）。ゲームの中で読み取り、外部には送らない</li><li><b>部隊の番号</b>：兵種ごとに雇った順の番号が付く（マークの左下の丸）。チャットで「歩兵1番隊は森2へ」「弓兵1と3番隊は丘1へ」「槍兵2〜4番隊は城門1を守れ」「騎兵1番隊で敵の弓兵2番隊を攻撃」「3番隊は前進」（全兵種の3番）のように呼べる。全滅・解散した番号は使い回さない</li><li><b>目印の番号</b>：丘・森・峠・橋・浅瀬・城門に番号が付く。「地名」ボタン（N）で表示を切り替え</li><li><b>旗取り（F）</b>：選んだ小隊が敵の旗へ向かう。途中で近くに敵がいれば自動で攻撃し、倒したらまた旗へ。配置中に押すと開戦と同時に出発</li><li>クリック：小隊を選択（Shiftで追加）／何もない地面からドラッグ：範囲選択</li><li>選択中に地面をクリック：そこへ移動／右ドラッグ：ドラッグした方向を向いて布陣</li><li>カメラ：ホイールでズーム、WASD・矢印キーで移動、右上のミニマップをクリック。スマホは2本指で移動・拡大</li><li>キー：1〜5 陣形、Q 全選択、H 待機、C 突撃、R 退却、F 旗取り、N 地名、Esc 選択解除、Space 一時停止</li></ul>';
+  h+='<h2>操作（ボタンはすべて画面下にまとまっています）</h2><ul><li><b>iPad・スマホ</b>：1本指で地面をなぞると画面が動く。2本指でつまむとズーム（右上の「＋」「－」「全体」ボタンでも）。部隊をタップで選択、選んだ部隊を指でつかんで行き先へ引っぱる。地面を長押ししてからなぞると範囲選択（「範囲」をオンにすると、なぞるだけで範囲選択）。「追加」をオンにするとタップで複数の部隊を選べる。「向き」の左右ボタンで選んだ部隊を回す。部隊や矢印を画面の端まで引っぱると画面がその方向へ動く。左下の「戻る」で遊び方を閉じる・タイトルへ・ゲーム選択へ</li><li><b>矢印で移動</b>：自軍の小隊を掴んでドラッグ → 行き先まで矢印が出て、離した場所へ移動。敵の上で離すと攻撃、敵の旗の上で離すと旗取り。複数の小隊は「かたまり」で並ぶ（前に近接部隊、後ろに弓兵）</li><li><b>向きを回す</b>：部隊をつかんだまま（ボタンを押したまま）マウスホイールを回すと、選んでいる部隊がかたまりごと自由に回る。配置中はその場ですぐ回る。戦闘中は、矢印を出しているときは行き先での向き、矢印を出さずにつかんでいるときはその場で回った位置へ動く。つかんでいないときのホイールはズーム</li><li><b>ダブルタップで回す</b>：部隊をすばやく2回タップ（ダブルクリック）し、2回目は押したまま指を動かすと、指の方向を向くように選んでいる部隊がかたまりごと回る（スマホでも使える）</li><li><b>攻撃するのは指示した敵だけ</b>：移動中は敵がいても寄り道せずに進む。待機中に襲われたら近くの敵に応戦する（隊ごと追いかけはしない）。待機中の弓兵だけは、射程内の敵を自動で撃つ</li><li><b>築城（攻城戦で守る側）</b>：開戦前に「築城」で部品を選び、戦場をドラッグして置く（自由・直線・四角）。「部隊」に戻すと部隊を動かせる。下書きの城を呼び出して直すこともできる。「消す」はなぞった所、「全部消す」は城全体を消し、「1つ戻る」（Ctrl+Z）で前の状態に戻す</li><li><b>城と布陣の保存</b>：築城の欄で名前を入れて「保存」を押すと、城と、その時の部隊の配置（城壁の上の部隊も）をこのブラウザに残す。同じ名前なら上書き。「保存した城…」から選ぶと城と布陣をまとめて呼び出す。次に守る側で遊ぶときは、最後に使った保存城と布陣が最初から置かれる。保存はこの端末・このブラウザの中だけ</li><li><b>布陣の記憶</b>：開戦したときの布陣を覚えておき、「同じ地形でもう一度」では自動で、ほかの戦場でも配置中の「前回の布陣」ボタンで並べ直せる</li><li><b>城壁・矢倉の上</b>：部隊を自分の城壁・矢倉の上へドラッグ（戦闘中は矢印）すると登る。騎兵は登れない。上の兵は壁越しに撃て、受ける矢は3割、近接攻撃は受けない。矢倉は1つに1小隊（30人）登れる。上では矢が少しずつ補給される。移動を命じると降りる。地上からの矢は城壁・矢倉・閉じた城門を越えない</li><li><b>密集</b>：戦闘中に2部隊以上を動かすと、矢印の先の一か所にぎゅっと集まる（弓兵は少し後ろ）。配置中は重ならないように並ぶ</li><li><b>チャットで指示（参謀）</b>：右下の欄に日本語で打つ（Enterキーで入力欄へ）。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「重装歩兵は本陣を守れ」「選択中の部隊は前進」「全軍待機」「一番近い敵に突撃」「弱った敵を攻撃」「騎兵は峠へ」「全軍ここに集合」。部隊の指定がなければ選択中の部隊（なければ全軍）。ゲームの中で読み取り、外部には送らない</li><li><b>部隊の番号</b>：兵種ごとに雇った順の番号が付く（マークの左下の丸）。チャットで「歩兵1番隊は森2へ」「弓兵1と3番隊は丘1へ」「槍兵2〜4番隊は城門1を守れ」「騎兵1番隊で敵の弓兵2番隊を攻撃」「3番隊は前進」（全兵種の3番）のように呼べる。全滅・解散した番号は使い回さない</li><li><b>目印の番号</b>：丘・森・峠・橋・浅瀬・城門に番号が付く。「地名」ボタン（N）で表示を切り替え</li><li><b>旗取り（F）</b>：選んだ小隊が敵の旗へ向かう。途中で近くに敵がいれば自動で攻撃し、倒したらまた旗へ。配置中に押すと開戦と同時に出発</li><li>クリック：小隊を選択（Shiftで追加）／何もない地面からドラッグ（マウス）：範囲選択</li><li>選択中に地面をクリック：そこへ移動／右ドラッグ：ドラッグした方向を向いて布陣</li><li>カメラ：ホイールでズーム、WASD・矢印キーで移動、右上のミニマップをクリック。スマホは2本指で移動・拡大</li><li>キー：1〜5 陣形、Q 全選択、H 待機、C 突撃、R 退却、F 旗取り、N 地名、Esc 選択解除、Space 一時停止</li></ul>';
   h+='<h2>兵種（マーク）</h2><table><tr><th>マーク</th><th>兵種</th><th>人数（小隊）</th><th>資金（小隊）</th><th>得意</th><th>苦手</th><th>特徴</th></tr>';
   for(const k in UT){const T=UT[k];h+='<tr><td>'+svgIcon(k,'#9fd0ff',26)+'</td><td>'+T.name+'</td><td>'+T.men+'</td><td>'+T.cost+'</td><td>'+T.good+'</td><td>'+T.bad+'</td><td>'+T.desc+'</td></tr>'}
   h+='</table><p class="muted">戦場では、マークの横の数字がその小隊の残り人数。オレンジの点は交戦中。</p>';
@@ -2899,7 +2968,7 @@ function helpHTML(){
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.1,(now-last)/1000);last=now;
-  zoomStep(dt);panKeys(dt);
+  zoomStep(dt);panKeys(dt);edgePan(dt);
   if(phase==='battle'&&!paused){const sdt=Math.min(dt,0.05);for(let i=0;i<speed;i++){step(sdt);if(phase!=='battle')break}}
   if(!paused||phase!=='battle'){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0)}
   draw(dt);
