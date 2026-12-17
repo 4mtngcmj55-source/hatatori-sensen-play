@@ -2,8 +2,17 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>旗取り戦線</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14130f">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="旗取り戦線">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+
 <style>
 :root{--bg:#14130f;--panel:#211f19;--line:#4a4437;--text:#ece6d8;--muted:#a69d8a;--gold:#d9b25a;--blue:#3f6f9f;--red:#c9574a}
 *{box-sizing:border-box}
@@ -38,5 +47,6 @@ svg{display:block;margin:0 auto 14px}
     <span class="go">遊ぶ</span>
   </a>
 </div>
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
 </body>
 </html>
