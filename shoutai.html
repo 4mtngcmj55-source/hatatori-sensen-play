@@ -2036,6 +2036,9 @@ function fitCam(){cam.z=zMin();cam.x=W/2;cam.y=H/2;clampCam()}
 function s2w(sx,sy){return{x:(sx-cssW/2)/cam.z+cam.x,y:(sy-cssH/2)/cam.z+cam.y}}
 function w2s(x,y){return{x:(x-cam.x)*cam.z+cssW/2,y:(y-cam.y)*cam.z+cssH/2}}
 window.addEventListener('resize',resize);
+// 下のボタンの段数が変わって戦場の大きさが変わったときも、絵の大きさを合わせる（指の位置と絵がずれないように）
+try{new ResizeObserver(()=>{const r=wrap.getBoundingClientRect();if(Math.abs(r.width-cssW)>0.5||Math.abs(r.height-cssH)>0.5)resize()}).observe(wrap)}catch(_){}
+window.addEventListener('orientationchange',()=>setTimeout(resize,250));
 
 /* ================= 描画 ================= */
 function drawFlag(x,y,team,sc){
