@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旗取り戦線</title>
+<style>
+:root{--bg:#141a22;--panel:#1e2732;--line:#33404f;--text:#e8edf2;--muted:#9aa7b4;--blue:#4a90e2;--red:#e05a4f;--gold:#f2c14e;--ok:#5ad17a}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+#hud{display:flex;gap:18px;align-items:center;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+#hud .title{font-weight:700;letter-spacing:.05em}
+.stat b{font-variant-numeric:tabular-nums}
+.gold b{color:var(--gold)}
+.blue{color:var(--blue)}.red{color:var(--red)}
+#wrap{flex:1;position:relative;min-height:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#bar{display:flex;gap:8px;padding:8px 16px;background:var(--panel);border-top:1px solid var(--line);flex-wrap:wrap;justify-content:center}
+button{font:inherit;font-size:14px;color:var(--text);background:#2a3644;border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:40px}
+button:hover:not(:disabled){background:#344456}
+button:disabled{opacity:.4;cursor:not-allowed}
+button .k{display:inline-block;font-size:11px;color:var(--muted);margin-left:6px}
+button .c{color:var(--gold);margin-left:4px}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:700}
+.sep{width:1px;background:var(--line);margin:0 4px}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,14,20,.8);z-index:5;padding:16px}
+.overlay.hidden{display:none}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;max-width:560px;width:100%;max-height:100%;overflow:auto}
+.card h1{margin:0 0 8px;font-size:26px}
+.card h2{margin:16px 0 6px;font-size:15px;color:var(--muted)}
+.card p,.card li{font-size:14px;line-height:1.7;margin:0}
+.card ul{margin:0;padding-left:20px}
+.row{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+#toast{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;z-index:4;width:calc(100% - 32px)}
+.msg{background:rgba(20,26,34,.9);border:1px solid var(--line);border-radius:8px;padding:6px 14px;font-size:14px;transition:opacity .4s;text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="hud">
+    <span class="title">旗取り戦線</span>
+    <span class="stat gold">資金 <b id="gold">0</b></span>
+    <span class="stat"><span class="blue">自軍</span> <b id="cntP">0</b></span>
+    <span class="stat"><span class="red">敵軍</span> <b id="cntE">0</b></span>
+    <span class="stat">時間 <b id="time">0:00</b></span>
+    <span class="stat">選択中 <b id="selN">0</b></span>
+  </div>
+  <div id="wrap">
+    <canvas id="c"></canvas>
+    <div id="toast"></div>
+    <div class="overlay" id="menu">
+      <div class="card">
+        <h1>旗取り戦線</h1>
+        <p>兵隊に命令を出して、敵の旗を奪い自陣に持ち帰ろう。自分の旗を敵陣に持ち帰られたら負け。</p>
+        <h2>操作</h2>
+        <ul>
+          <li>ドラッグ：範囲内の兵を選択（クリック／タップで1体選択、Shiftで追加）</li>
+          <li>地面をクリック・タップ（または右クリック）：選択中の兵を移動。途中の敵とは自動で戦う</li>
+          <li>下のボタン：兵を雇う／全員選択／旗を守れ／旗を奪え</li>
+          <li>キー：1・2・3＝雇用、Q＝全員選択、F＝守れ、G＝奪え、Esc＝選択解除、Space＝一時停止</li>
+        </ul>
+        <h2>ルール</h2>
+        <ul>
+          <li>敵の旗に触れると奪える。持った兵は自陣へ自動で戻る（少し遅くなる）</li>
+          <li>運び手が倒れると旗はその場に落ちる。自軍の兵が触れれば自陣に戻る。12秒放置でも戻る</li>
+          <li>資金は時間で増える。歩兵＝バランス型、弓兵＝遠距離、重装兵＝高耐久</li>
+        </ul>
+        <h2>難易度</h2>
+        <div class="row">
+          <button data-d="easy">やさしい</button>
+          <button data-d="normal" class="primary">ふつう</button>
+          <button data-d="hard">むずかしい</button>
+        </div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="over">
+      <div class="card" style="text-align:center">
+        <h1 id="overTitle">勝利</h1>
+        <p id="overText"></p>
+        <div class="row" style="justify-content:center">
+          <button class="primary" id="again">もう一度</button>
+          <button id="toMenu">難易度を選び直す</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <button id="bSoldier">歩兵<span class="c">50</span><span class="k">1</span></button>
+    <button id="bArcher">弓兵<span class="c">70</span><span class="k">2</span></button>
+    <button id="bKnight">重装兵<span class="c">120</span><span class="k">3</span></button>
+    <span class="sep"></span>
+    <button id="bAll">全員選択<span class="k">Q</span></button>
+    <button id="bDef" title="選択中の兵（未選択なら全員）を自軍の旗の守りにつける">旗を守れ<span class="k">F</span></button>
+    <button id="bAtk" title="選択中の兵（未選択なら全員）で敵の旗へ攻め込む">旗を奪え<span class="k">G</span></button>
+    <span class="sep"></span>
+    <button id="bPause">一時停止<span class="k">Space</span></button>
+  </div>
+</div>
+<script>
+(()=>{
+const W=1600,H=900,BASE_R=75,LEASH=260,MAXU=50,INCOME=9;
+const TYPES={
+  soldier:{name:'歩兵',cost:50,hp:110,spd:62,range:18,dmg:13,cd:0.8,r:9,aggro:150},
+  archer:{name:'弓兵',cost:70,hp:60,spd:56,range:150,dmg:10,cd:1.2,r:8,aggro:190,ranged:true},
+  knight:{name:'重装兵',cost:120,hp:300,spd:46,range:20,dmg:22,cd:1.1,r:12,aggro:150}
+};
+const DIFF={
+  easy:{inc:0.8,def:2,wave:6},
+  normal:{inc:1.05,def:3,wave:5},
+  hard:{inc:1.35,def:3,wave:4}
+};
+const bases=[{x:110,y:450},{x:1490,y:450}];
+const rocks=[
+  {x:800,y:160,r:72},{x:800,y:740,r:72},
+  {x:570,y:450,r:46},{x:1030,y:450,r:46},
+  {x:390,y:230,r:38},{x:1210,y:670,r:38},
+  {x:390,y:670,r:38},{x:1210,y:230,r:38}
+];
+const TEAMCOL=[{f:'#3b82d6',d:'#1d4f8f',l:'#8fc0ff'},{f:'#d6453b',d:'#8f231d',l:'#ffa59c'}];
+
+const cvs=document.getElementById('c'),ctx=cvs.getContext('2d'),wrap=document.getElementById('wrap');
+let dpr=1,scale=1,offX=0,offY=0,cssW=0,cssH=0;
+function resize(){
+  const r=wrap.getBoundingClientRect();cssW=r.width;cssH=r.height;
+  dpr=window.devicePixelRatio||1;
+  cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);
+  scale=Math.min(cssW/W,cssH/H);offX=(cssW-W*scale)/2;offY=(cssH-H*scale)/2;
+}
+window.addEventListener('resize',resize);resize();
+
+let units=[],projs=[],parts=[],marks=[],flags=[],gold=[0,0];
+let state='menu',paused=false,time=0,diff=null,diffKey='normal',ai=null,nextId=1,drag=null;
+
+const rand=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+function toast(text,color){
+  const box=document.getElementById('toast');
+  const m=document.createElement('div');m.className='msg';m.textContent=text;
+  if(color)m.style.borderColor=color;
+  box.appendChild(m);
+  while(box.children.length>3)box.removeChild(box.firstChild);
+  setTimeout(()=>{m.style.opacity='0';setTimeout(()=>m.remove(),450)},2600);
+}
+
+function spawn(team,type){
+  const T=TYPES[type],b=bases[team],dir=team===0?1:-1;
+  const u={id:nextId++,team,type,x:b.x+dir*rand(55,95),y:b.y+rand(-70,70),hp:T.hp,max:T.hp,r:T.r,
+    cd:Math.random()*0.5,scan:0,target:null,moving:false,tx:0,ty:0,gx:0,gy:0,near:0,sel:false,flash:0,
+    ang:team===0?0:Math.PI,role:'',wave:false,dead:false};
+  u.gx=u.x;u.gy=u.y;units.push(u);return u;
+}
+function countTeam(t){let n=0;for(const u of units)if(u.team===t&&!u.dead)n++;return n}
+function buy(team,type){
+  const T=TYPES[type];
+  if(gold[team]<T.cost||countTeam(team)>=MAXU)return null;
+  gold[team]-=T.cost;return spawn(team,type);
+}
+function orderMove(u,x,y){
+  u.tx=clamp(x,12,W-12);u.ty=clamp(y,12,H-12);u.moving=true;u.near=0;u.target=null;
+}
+function isCarrying(u){return flags.some(f=>f.carrier===u)}
+
+function reset(key){
+  diffKey=key;diff=DIFF[key];
+  units=[];projs=[];parts=[];marks=[];gold=[100,100];time=0;nextId=1;
+  ai={t:0,next:null,waveSize:diff.wave};
+  flags=[0,1].map(t=>({team:t,hx:bases[t].x,hy:bases[t].y,x:bases[t].x,y:bases[t].y,state:'home',carrier:null,timer:0}));
+  for(const t of [0,1]){
+    ['soldier','soldier','soldier','archer','archer','knight'].forEach((ty,i)=>{
+      const u=spawn(t,ty);
+      if(t===1)u.role=i<diff.def?'def':'atk';
+    });
+  }
+  state='play';paused=false;
+  document.getElementById('menu').classList.add('hidden');
+  document.getElementById('over').classList.add('hidden');
+  toast('開戦！敵の旗（右）を奪って自陣（左）に持ち帰れ');
+}
+
+function endGame(winner){
+  state='over';
+  const m=Math.floor(time/60),s=Math.floor(time%60);
+  document.getElementById('overTitle').textContent=winner===0?'勝利！':'敗北…';
+  document.getElementById('overTitle').style.color=winner===0?'var(--ok)':'var(--red)';
+  document.getElementById('overText').textContent=(winner===0?'敵の旗を自陣に持ち帰った。':'自軍の旗を敵陣に持ち去られた。')+` 戦闘時間 ${m}分${s}秒`;
+  document.getElementById('over').classList.remove('hidden');
+}
+
+/* ---------- combat ---------- */
+function hit(e,dmg){
+  if(e.dead)return;
+  e.hp-=dmg;e.flash=0.12;
+  for(let i=0;i<3;i++)parts.push({x:e.x,y:e.y,vx:rand(-60,60),vy:rand(-60,60),life:0.3,max:0.3,c:'#ffe9a8',s:2});
+  if(e.hp<=0){
+    e.dead=true;
+    for(let i=0;i<10;i++)parts.push({x:e.x,y:e.y,vx:rand(-50,50),vy:rand(-50,50),life:0.7,max:0.7,c:TEAMCOL[e.team].d,s:3});
+  }
+}
+function attack(u,e){
+  const T=TYPES[u.type];
+  if(T.ranged)projs.push({x:u.x,y:u.y,t:e,dmg:T.dmg,spd:430});
+  else hit(e,T.dmg);
+}
+
+function updateUnit(u,dt){
+  const T=TYPES[u.type];
+  u.cd-=dt;u.flash=Math.max(0,u.flash-dt);
+  const carrying=isCarrying(u);
+  if(u.target&&u.target.dead)u.target=null;
+  u.scan-=dt;
+  if(carrying)u.target=null;
+  else if(u.scan<=0){
+    u.scan=0.25+Math.random()*0.1;
+    const rad=u.moving?T.range+40:T.aggro;
+    let best=null,bd=1e9;
+    for(const e of units){
+      if(e.team===u.team||e.dead)continue;
+      let d=Math.hypot(e.x-u.x,e.y-u.y)-e.r-u.r;
+      if(isCarrying(e))d-=60; // 旗の運び手を優先して狙う
+      if(d<rad&&d<bd){bd=d;best=e}
+    }
+    u.target=best;
+  }
+  // 待機中の兵は持ち場から離れすぎたら戻る
+  if(!u.moving&&u.target&&Math.hypot(u.x-u.gx,u.y-u.gy)>LEASH){
+    u.target=null;u.tx=u.gx;u.ty=u.gy;u.moving=true;u.near=0;
+  }
+  let gx=null,gy=null,stop=false;
+  if(u.target){
+    const e=u.target,d=Math.hypot(e.x-u.x,e.y-u.y)-e.r-u.r;
+    if(d<=T.range){
+      stop=true;u.ang=Math.atan2(e.y-u.y,e.x-u.x);
+      if(u.cd<=0){attack(u,e);u.cd=T.cd}
+    }else{gx=e.x;gy=e.y}
+  }
+  if(!stop&&gx===null&&u.moving){
+    const d=Math.hypot(u.tx-u.x,u.ty-u.y);
+    if(d<30)u.near+=dt;
+    if(d<7||u.near>1.5){u.moving=false;u.gx=u.tx;u.gy=u.ty}
+    else{gx=u.tx;gy=u.ty}
+  }
+  if(gx!==null){
+    let dx=gx-u.x,dy=gy-u.y;const d=Math.hypot(dx,dy)||1;
+    let nx=dx/d,ny=dy/d,mx=nx,my=ny;
+    for(const o of rocks){
+      const ox=o.x-u.x,oy=o.y-u.y,along=ox*nx+oy*ny;
+      if(along<0||along>o.r+70||along>d+o.r)continue;
+      const px=-ny,py=nx,lat=ox*px+oy*py,clear=o.r+u.r+8;
+      if(Math.abs(lat)<clear){
+        const s=lat>0?-1:1,w=(clear-Math.abs(lat))/clear*1.6+0.3;
+        mx+=px*s*w;my+=py*s*w;
+      }
+    }
+    const m=Math.hypot(mx,my)||1;mx/=m;my/=m;
+    const sp=T.spd*(carrying?0.78:1)*dt,step=Math.min(sp,d);
+    u.x+=mx*step;u.y+=my*step;u.ang=Math.atan2(my,mx);
+  }
+}
+
+function physics(){
+  const n=units.length;
+  for(let i=0;i<n;i++){
+    const a=units[i];if(a.dead)continue;
+    for(let j=i+1;j<n;j++){
+      const b=units[j];if(b.dead)continue;
+      const dx=b.x-a.x,dy=b.y-a.y,min=a.r+b.r+1;
+      if(Math.abs(dx)>min||Math.abs(dy)>min)continue;
+      const d=Math.hypot(dx,dy);
+      if(d<min){
+        const ux=d>0?dx/d:1,uy=d>0?dy/d:0,p=(min-d)/2;
+        a.x-=ux*p;a.y-=uy*p;b.x+=ux*p;b.y+=uy*p;
+      }
+    }
+  }
+  for(const u of units){
+    for(const o of rocks){
+      const dx=u.x-o.x,dy=u.y-o.y,d=Math.hypot(dx,dy),min=o.r+u.r;
+      if(d<min&&d>0){u.x=o.x+dx/d*min;u.y=o.y+dy/d*min}
+    }
+    u.x=clamp(u.x,u.r,W-u.r);u.y=clamp(u.y,u.r,H-u.r);
+  }
+}
+
+function updateFlags(dt){
+  for(const f of flags){
+    if(f.state==='carried'){
+      const c=f.carrier;
+      if(c.dead){
+        f.state='dropped';f.timer=12;f.carrier=null;
+        toast(f.team===0?'自軍の旗を取り返すチャンス！旗が落ちた':'運び手がやられた！敵の旗が落ちた',f.team===0?'#4a90e2':'#e05a4f');
+      }else{
+        f.x=c.x;f.y=c.y;
+        if(Math.hypot(c.x-bases[c.team].x,c.y-bases[c.team].y)<BASE_R){endGame(c.team);return}
+      }
+      continue;
+    }
+    if(f.state==='dropped'){
+      f.timer-=dt;
+      if(f.timer<=0){f.state='home';f.x=f.hx;f.y=f.hy;toast(f.team===0?'自軍の旗が陣地に戻った':'敵の旗が敵陣に戻った');continue}
+    }
+    for(const u of units){
+      if(u.dead)continue;
+      if(Math.hypot(u.x-f.x,u.y-f.y)>u.r+13)continue;
+      if(u.team!==f.team&&!isCarrying(u)){
+        f.state='carried';f.carrier=u;
+        orderMove(u,bases[u.team].x,bases[u.team].y);
+        toast(u.team===0?'敵の旗を奪った！自陣へ運べ！':'自軍の旗が奪われた！運び手を倒せ！',u.team===0?'#5ad17a':'#e05a4f');
+        break;
+      }
+      if(u.team===f.team&&f.state==='dropped'){
+        f.state='home';f.x=f.hx;f.y=f.hy;
+        toast(f.team===0?'自軍の旗を取り返した':'敵が旗を取り返した');
+        break;
+      }
+    }
+  }
+}
+
+/* ---------- enemy AI ---------- */
+function pickType(){const r=Math.random();return r<0.45?'soldier':r<0.78?'archer':'knight'}
+function aiThink(){
+  const me=1,foe=0;
+  const my=units.filter(u=>!u.dead&&u.team===me);
+  if(!ai.next)ai.next=pickType();
+  const nu=buy(me,ai.next);
+  if(nu){
+    const defs=my.filter(x=>x.role==='def').length;
+    nu.role=defs<diff.def?'def':'atk';ai.next=null;my.push(nu);
+  }
+  const myFlag=flags[me],foeFlag=flags[foe];
+  const carrier=foeFlag.state==='carried'?foeFlag.carrier:null;
+  const threat=myFlag.state==='carried'?myFlag.carrier:(myFlag.state==='dropped'?myFlag:null);
+  for(const u of my){
+    if(u===carrier){if(!u.moving)orderMove(u,bases[me].x,bases[me].y);continue}
+    if(threat&&(u.role==='def'||dist(u,threat)<450)){
+      orderMove(u,threat.x+rand(-15,15),threat.y+rand(-15,15));u.target=threat.team!==undefined&&threat.hp?threat:null;continue;
+    }
+    if(u.role==='def'){
+      if(!u.moving&&!u.target&&Math.hypot(u.x-(myFlag.hx-70),u.y-myFlag.hy)>80)orderMove(u,myFlag.hx-70+rand(-25,25),myFlag.hy+rand(-70,70));
+      continue;
+    }
+    if(carrier){if(dist(u,carrier)>60)orderMove(u,carrier.x+rand(-40,40),carrier.y+rand(-40,40));continue}
+    if(u.wave){if(!u.moving&&!u.target)orderMove(u,foeFlag.x+rand(-20,20),foeFlag.y+rand(-20,20));continue}
+    if(!u.moving&&!u.target&&Math.hypot(u.x-1260,u.y-450)>110)orderMove(u,1260+rand(-40,40),450+rand(-100,100));
+  }
+  const idle=my.filter(u=>u.role==='atk'&&!u.wave&&u!==carrier);
+  if(idle.length>=ai.waveSize){
+    idle.forEach(u=>{u.wave=true;orderMove(u,foeFlag.x+rand(-25,25),foeFlag.y+rand(-25,25))});
+    ai.waveSize=Math.min(ai.waveSize+1,12);
+    toast('敵軍が攻めてきた！','#e05a4f');
+  }
+}
+
+/* ---------- main update ---------- */
+function update(dt){
+  time+=dt;
+  gold[0]+=INCOME*dt;gold[1]+=INCOME*diff.inc*dt;
+  ai.t-=dt;if(ai.t<=0){ai.t=0.5;aiThink()}
+  for(const u of units)if(!u.dead)updateUnit(u,dt);
+  for(const p of projs){
+    const e=p.t;if(e.dead){p.done=true;continue}
+    const dx=e.x-p.x,dy=e.y-p.y,d=Math.hypot(dx,dy);
+    if(d<p.spd*dt+e.r){hit(e,p.dmg);p.done=true}
+    else{p.x+=dx/d*p.spd*dt;p.y+=dy/d*p.spd*dt;p.a=Math.atan2(dy,dx)}
+  }
+  projs=projs.filter(p=>!p.done);
+  physics();
+  updateFlags(dt);
+  units=units.filter(u=>!u.dead);
+  for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+  parts=parts.filter(p=>p.life>0);
+  for(const m of marks)m.t-=dt;
+  marks=marks.filter(m=>m.t>0);
+}
+
+/* ---------- drawing ---------- */
+function drawFlag(x,y,team,s){
+  ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+  ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;
+  ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-34);ctx.stroke();
+  ctx.fillStyle=TEAMCOL[team].f;ctx.strokeStyle=TEAMCOL[team].d;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(1,-34);ctx.lineTo(24,-27);ctx.lineTo(1,-19);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function drawUnit(u){
+  const c=TEAMCOL[u.team];
+  if(u.sel){
+    ctx.strokeStyle='#7dff9a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(u.x,u.y+u.r*0.6,u.r+5,(u.r+5)*0.55,0,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.fillStyle='rgba(0,0,0,.25)';
+  ctx.beginPath();ctx.ellipse(u.x,u.y+u.r*0.7,u.r,u.r*0.45,0,0,Math.PI*2);ctx.fill();
+  ctx.save();ctx.translate(u.x,u.y);
+  // 武器
+  ctx.save();ctx.rotate(u.ang);
+  if(u.type==='archer'){
+    ctx.strokeStyle='#6b4a2a';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(u.r-1,0,7,-1.2,1.2);ctx.stroke();
+  }else{
+    ctx.strokeStyle='#d8dde3';ctx.lineWidth=u.type==='knight'?3:2;
+    ctx.beginPath();ctx.moveTo(u.r-2,3);ctx.lineTo(u.r+(u.type==='knight'?11:8),3);ctx.stroke();
+  }
+  ctx.restore();
+  ctx.fillStyle=u.type==='archer'?c.l:c.f;ctx.strokeStyle=c.d;ctx.lineWidth=2;
+  if(u.type==='knight'){
+    const s=u.r;ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(-s,-s,s*2,s*2,4);else ctx.rect(-s,-s,s*2,s*2);
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(-2,-s+4,4,s*2-8);ctx.fillRect(-s+4,-2,s*2-8,4);
+  }else{
+    ctx.beginPath();ctx.arc(0,0,u.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    if(u.type==='archer'){ctx.fillStyle=c.d;ctx.beginPath();ctx.arc(0,0,3,0,Math.PI*2);ctx.fill()}
+  }
+  if(u.flash>0){ctx.fillStyle='rgba(255,255,255,.6)';ctx.beginPath();ctx.arc(0,0,u.r+1,0,Math.PI*2);ctx.fill()}
+  ctx.restore();
+  if(u.hp<u.max||u.sel){
+    const w=u.r*2+4,p=Math.max(0,u.hp/u.max);
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(u.x-w/2,u.y-u.r-8,w,4);
+    ctx.fillStyle=p>0.5?'#5ad17a':p>0.25?'#f2c14e':'#ff5b4f';ctx.fillRect(u.x-w/2,u.y-u.r-8,w*p,4);
+  }
+}
+function draw(){
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle='#0f141b';ctx.fillRect(0,0,cssW,cssH);
+  ctx.setTransform(dpr*scale,0,0,dpr*scale,dpr*offX,dpr*offY);
+  // 草原
+  ctx.fillStyle='#4d7a3a';ctx.fillRect(0,0,W,H);
+  ctx.fillStyle='#548242';for(let x=0;x<W;x+=200)ctx.fillRect(x,0,100,H);
+  ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=2;ctx.setLineDash([14,12]);
+  ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2,H);ctx.stroke();ctx.setLineDash([]);
+  // 陣地
+  bases.forEach((b,t)=>{
+    ctx.fillStyle=t===0?'rgba(59,130,214,.22)':'rgba(214,69,59,.22)';
+    ctx.strokeStyle=TEAMCOL[t].f;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(b.x,b.y,BASE_R,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='rgba(255,255,255,.85)';ctx.font='bold 18px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';
+    ctx.fillText(t===0?'自軍陣地':'敵軍陣地',b.x,b.y+BASE_R+24);
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(b.x,b.y,14,6,0,0,Math.PI*2);ctx.fill();
+  });
+  // 岩
+  for(const o of rocks){
+    ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(o.x+6,o.y+8,o.r,o.r*0.9,0,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle='#7d8288';ctx.strokeStyle='#55595e';ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(o.x,o.y,o.r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle='#9aa0a6';ctx.beginPath();ctx.arc(o.x-o.r*0.3,o.y-o.r*0.3,o.r*0.4,0,Math.PI*2);ctx.fill();
+  }
+  // 地面の旗
+  for(const f of flags){
+    if(f.state==='carried')continue;
+    drawFlag(f.x,f.y,f.team,1.2);
+    if(f.state==='dropped'){
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(f.x,f.y-14,26,-Math.PI/2,-Math.PI/2+Math.PI*2*(f.timer/12));ctx.stroke();
+    }
+  }
+  // 移動マーカー
+  for(const m of marks){
+    ctx.strokeStyle=`rgba(125,255,154,${m.t/0.6})`;ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(m.x,m.y,8+(0.6-m.t)*20,0,Math.PI*2);ctx.stroke();
+  }
+  const sorted=units.slice().sort((a,b)=>a.y-b.y);
+  for(const u of sorted)drawUnit(u);
+  for(const f of flags){
+    if(f.state!=='carried')continue;
+    drawFlag(f.x+4,f.y-6,f.team,0.9);
+    ctx.strokeStyle='#ffe066';ctx.lineWidth=2;ctx.beginPath();ctx.arc(f.x,f.y,f.carrier.r+8,0,Math.PI*2);ctx.stroke();
+  }
+  ctx.strokeStyle='#f5e6c8';ctx.lineWidth=2;
+  for(const p of projs){
+    const a=p.a||0;ctx.beginPath();ctx.moveTo(p.x-Math.cos(a)*9,p.y-Math.sin(a)*9);ctx.lineTo(p.x,p.y);ctx.stroke();
+  }
+  for(const p of parts){ctx.globalAlpha=p.life/p.max;ctx.fillStyle=p.c;ctx.fillRect(p.x-p.s/2,p.y-p.s/2,p.s,p.s)}
+  ctx.globalAlpha=1;
+  if(drag&&drag.box){
+    const x=Math.min(drag.x0,drag.x1),y=Math.min(drag.y0,drag.y1),w=Math.abs(drag.x1-drag.x0),h=Math.abs(drag.y1-drag.y0);
+    ctx.fillStyle='rgba(125,255,154,.12)';ctx.strokeStyle='#7dff9a';ctx.lineWidth=1.5;
+    ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  }
+  if(paused&&state==='play'){
+    ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(0,0,W,H);
+    ctx.fillStyle='#fff';ctx.font='bold 48px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';
+    ctx.fillText('一時停止中',W/2,H/2);
+  }
+}
+
+/* ---------- HUD ---------- */
+const $=id=>document.getElementById(id);
+const btn={soldier:$('bSoldier'),archer:$('bArcher'),knight:$('bKnight')};
+let hudT=0;
+function hud(){
+  $('gold').textContent=Math.floor(gold[0]);
+  $('cntP').textContent=countTeam(0);$('cntE').textContent=countTeam(1);
+  const m=Math.floor(time/60),s=Math.floor(time%60);
+  $('time').textContent=m+':'+String(s).padStart(2,'0');
+  $('selN').textContent=units.filter(u=>u.sel).length;
+  for(const k in btn)btn[k].disabled=state!=='play'||gold[0]<TYPES[k].cost||countTeam(0)>=MAXU;
+  $('bPause').firstChild.textContent=paused?'再開':'一時停止';
+}
+
+/* ---------- input ---------- */
+function toWorld(e){
+  const r=cvs.getBoundingClientRect();
+  return{x:(e.clientX-r.left-offX)/scale,y:(e.clientY-r.top-offY)/scale,sx:e.clientX,sy:e.clientY};
+}
+function selected(){return units.filter(u=>u.sel&&u.team===0)}
+function commandMove(p,list){
+  list=list||selected();if(!list.length)return;
+  const n=list.length,cols=Math.ceil(Math.sqrt(n)),rows=Math.ceil(n/cols),sp=24;
+  list.sort((a,b)=>a.y-b.y||a.x-b.x).forEach((u,i)=>{
+    const c=i%cols,r=Math.floor(i/cols);
+    orderMove(u,p.x+(c-(cols-1)/2)*sp,p.y+(r-(rows-1)/2)*sp);
+  });
+  marks.push({x:p.x,y:p.y,t:0.6});
+}
+function pickUnit(p,team){
+  let best=null,bd=1e9;
+  for(const u of units){if(u.team!==team)continue;const d=Math.hypot(u.x-p.x,u.y-p.y);if(d<u.r+8&&d<bd){bd=d;best=u}}
+  return best;
+}
+cvs.addEventListener('contextmenu',e=>e.preventDefault());
+cvs.addEventListener('pointerdown',e=>{
+  if(state!=='play'||paused)return;
+  const p=toWorld(e);
+  if(e.button===2){commandMove(p);return}
+  drag={x0:p.x,y0:p.y,x1:p.x,y1:p.y,sx:p.sx,sy:p.sy,shift:e.shiftKey,box:false};
+  cvs.setPointerCapture(e.pointerId);
+});
+cvs.addEventListener('pointermove',e=>{
+  if(!drag)return;const p=toWorld(e);drag.x1=p.x;drag.y1=p.y;
+  if(Math.hypot(p.sx-drag.sx,p.sy-drag.sy)>8)drag.box=true;
+});
+cvs.addEventListener('pointerup',e=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(state!=='play'||paused)return;
+  if(d.box){
+    const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
+    const inBox=units.filter(u=>u.team===0&&u.x>=x0&&u.x<=x1&&u.y>=y0&&u.y<=y1);
+    if(!d.shift)units.forEach(u=>u.sel=false);
+    inBox.forEach(u=>u.sel=true);
+  }else{
+    const p={x:d.x0,y:d.y0};const u=pickUnit(p,0);
+    if(u){
+      if(d.shift)u.sel=!u.sel;else{units.forEach(v=>v.sel=false);u.sel=true}
+    }else commandMove(p);
+  }
+});
+cvs.addEventListener('pointercancel',()=>{drag=null});
+
+function selectAll(){units.forEach(u=>u.sel=u.team===0)}
+function orderDefend(){
+  let list=selected();if(!list.length)list=units.filter(u=>u.team===0);
+  const f=flags[0];commandMove({x:f.state==='home'?f.hx+70:f.x,y:f.state==='home'?f.hy:f.y},list);
+  toast('旗の守りにつけ！');
+}
+function orderAttack(){
+  let list=selected();if(!list.length)list=units.filter(u=>u.team===0);
+  const f=flags[1];commandMove({x:f.x,y:f.y},list);
+  toast('突撃！敵の旗を奪え！');
+}
+function hire(type){
+  if(state!=='play')return;
+  const u=buy(0,type);
+  if(!u){toast(countTeam(0)>=MAXU?'これ以上は雇えない（上限'+MAXU+'）':'資金が足りない');return}
+}
+btn.soldier.onclick=()=>hire('soldier');btn.archer.onclick=()=>hire('archer');btn.knight.onclick=()=>hire('knight');
+$('bAll').onclick=selectAll;$('bDef').onclick=orderDefend;$('bAtk').onclick=orderAttack;
+$('bPause').onclick=()=>{if(state==='play')paused=!paused};
+window.addEventListener('keydown',e=>{
+  if(state!=='play')return;
+  const k=e.key.toLowerCase();
+  if(k===' '){paused=!paused;e.preventDefault();return}
+  if(paused)return;
+  if(k==='1')hire('soldier');else if(k==='2')hire('archer');else if(k==='3')hire('knight');
+  else if(k==='q')selectAll();else if(k==='f')orderDefend();else if(k==='g')orderAttack();
+  else if(k==='escape')units.forEach(u=>u.sel=false);
+});
+document.querySelectorAll('#menu [data-d]').forEach(b=>b.onclick=()=>reset(b.dataset.d));
+$('again').onclick=()=>reset(diffKey);
+$('toMenu').onclick=()=>{$('over').classList.add('hidden');$('menu').classList.remove('hidden');state='menu'};
+
+/* ---------- loop ---------- */
+let last=performance.now();
+reset('normal');state='menu';$('menu').classList.remove('hidden');
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(state==='play'&&!paused)update(dt);
+  draw();
+  hudT-=dt;if(hudT<=0){hudT=0.1;hud()}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

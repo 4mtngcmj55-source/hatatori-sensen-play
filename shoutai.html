@@ -1,0 +1,2797 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>旗取り戦線 小隊戦</title>
+<style>
+:root{--bg:#14130f;--panel:#211f19;--panel2:#2c2922;--line:#4a4437;--text:#ece6d8;--muted:#a69d8a;--blue:#3f6f9f;--red:#c9574a;--gold:#d9b25a;--ok:#8fb35c;--warn:#d99a45}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#app{display:grid;grid-template-rows:minmax(0,1fr) auto;height:100vh;height:100dvh}
+#wrap{position:relative;min-height:0;overflow:hidden}
+#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:crosshair}
+#mini{position:absolute;right:8px;top:8px;width:200px;height:120px;border:1px solid rgba(255,255,255,.35);border-radius:6px;background:#000;cursor:pointer;touch-action:none;z-index:2;opacity:.92}
+#info{position:absolute;left:8px;top:8px;max-width:calc(100% - 230px);background:rgba(12,16,22,.72);border-radius:8px;padding:5px 10px;font-size:12px;line-height:1.6;pointer-events:none;z-index:2}
+#chat{position:absolute;right:8px;bottom:8px;width:min(430px,calc(100% - 16px));z-index:3;display:flex;flex-direction:column;gap:4px}
+#chatLog{display:flex;flex-direction:column;gap:2px;pointer-events:none}
+#chatLog:empty{display:none}
+#chatLog .cl{background:rgba(12,16,22,.78);border-radius:6px;padding:3px 8px;font-size:12px;line-height:1.45}
+#chatLog .cl b{color:var(--gold);margin-right:4px}
+#chatLog .cl.me b{color:#9fd0ff}
+#chatLog .cl.bad{color:#ffc2b8}
+#chatF{display:flex;gap:4px}
+#chatI{flex:1;min-width:0;font:inherit;font-size:14px;color:var(--text);background:rgba(20,27,36,.92);border:1px solid var(--line);border-radius:7px;padding:6px 10px;min-height:40px}
+#chatI:focus{outline:2px solid var(--blue)}
+#chatF button{min-height:40px}
+#toast{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none;z-index:4;width:min(520px,calc(100% - 32px))}
+.msg{background:rgba(18,24,32,.92);border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:6px;padding:4px 12px;font-size:13px;transition:opacity .4s}
+.msg.good{border-left-color:var(--ok)}.msg.bad{border-left-color:var(--red)}.msg.info{border-left-color:var(--gold)}
+#bar{display:flex;gap:6px;align-items:stretch;padding:6px 8px;background:var(--panel);border-top:1px solid var(--line);overflow-x:auto;flex-wrap:wrap;justify-content:center}
+.grp{display:flex;gap:4px;align-items:stretch;padding:3px;background:var(--panel2);border-radius:9px}
+.grp .lbl{font-size:10px;color:var(--muted);writing-mode:vertical-rl;text-align:center;padding:0 1px;letter-spacing:.1em}
+.money{align-items:center;padding:3px 10px;gap:6px;min-width:110px}
+.money b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.money small{color:var(--muted);font-size:11px;display:block;line-height:1.2}
+button{font:inherit;font-size:12px;color:var(--text);background:linear-gradient(#3d382e,#302c24);border:1px solid var(--line);border-radius:5px;padding:3px 8px;cursor:pointer;min-height:44px;min-width:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.15}
+button:hover:not(:disabled){background:#4a4437}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.primary{background:linear-gradient(#4c7eae,#335d88);border-color:var(--blue);color:#fff;font-weight:700;font-size:14px;padding:3px 16px}
+button.on{background:#4b552c;border-color:var(--ok)}
+button .k{font-size:9px;color:var(--muted)}
+button .cs{font-size:11px;color:var(--gold);font-weight:700}
+button svg{display:block}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(8,12,18,.82);z-index:6;padding:16px}
+.overlay.hidden{display:none}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px 22px;max-width:760px;width:100%;max-height:100%;overflow:auto;font-size:14px;line-height:1.7}
+.dlg h1{margin:0 0 8px;font-size:24px}
+.dlg h2{margin:16px 0 4px;font-size:15px;color:var(--gold)}
+.dlg ul,.dlg ol{margin:0;padding-left:20px}
+.dlg table{border-collapse:collapse;width:100%;font-size:12px;margin-top:4px}
+.dlg th,.dlg td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top}
+.dlg th{background:var(--panel2)}
+.dlg button{display:inline-flex;flex-direction:row;font-size:14px;padding:6px 14px}
+.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.muted{color:var(--muted)}
+@media (max-width:700px){#mini{width:140px;height:84px}#info{max-width:calc(100% - 160px);font-size:11px}button{min-width:40px;padding:2px 6px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="wrap">
+    <canvas id="c"></canvas>
+    <canvas id="mini" width="200" height="120"></canvas>
+    <div id="info"></div>
+    <div id="toast"></div>
+    <div id="chat">
+      <div id="chatLog"></div>
+      <form id="chatF" autocomplete="off"><input id="chatI" type="text" placeholder="指示を入力（例：騎兵で敵の弓兵を攻撃）　Enterで入力欄へ" enterkeyhint="send"><button type="submit">送信</button></form>
+    </div>
+    <div class="overlay" id="titleO">
+      <div class="dlg">
+        <h1>旗取り戦線 小隊戦</h1>
+        <p>両軍とも同じ資金（10000）で小隊・中隊・大隊を雇い、まず軍の配置を決める。「開戦」からは戦いが進み、地形・天候・敵将の性格を読みながら指揮する戦略ゲーム。敵の旗を奪って自陣に持ち帰れば勝利。</p>
+        <h2>マップ</h2>
+        <div class="row" id="mapSel">
+          <button data-map="random" class="on">ランダム</button>
+          <button data-map="plain">平原</button>
+          <button data-map="hills">起伏</button>
+          <button data-map="mount">山脈</button>
+          <button data-map="siege">攻城戦</button>
+        </div>
+        <p class="muted" id="mapDesc" style="margin:4px 0 0;font-size:12px">毎回4種類のどれかになる</p>
+        <div class="row" id="siegeSel" style="margin-top:8px;align-items:center"><span class="muted">攻城戦の立場：</span>
+          <button data-sg="random" class="on">ランダム</button>
+          <button data-sg="def">守る（城を自分で作る）</button>
+          <button data-sg="atk">攻める</button>
+        </div>
+        <h2>資金</h2>
+        <div class="row" id="moneySel">
+          <button data-grow="1" class="on">増える</button>
+          <button data-grow="0">増えない</button>
+        </div>
+        <p class="muted" id="moneyDesc" style="margin:4px 0 0;font-size:12px">時間で増える（1秒に20。敵を倒しても増えない。両軍同じ）</p>
+        <h2>難易度（資金とその増え方は両軍同じ。敵将の判断の速さが変わる）</h2>
+        <div class="row">
+          <button data-d="easy">やさしい（判断が遅い）</button>
+          <button data-d="normal" class="primary">ふつう</button>
+          <button data-d="hard">むずかしい（判断が速い）</button>
+        </div>
+        <div class="row"><button id="titleHelp">遊び方を読む</button></div>
+      </div>
+    </div>
+    <div class="overlay hidden" id="helpO"><div class="dlg" id="helpBody"></div></div>
+    <div class="overlay hidden" id="overO">
+      <div class="dlg" style="text-align:center;max-width:520px">
+        <h1 id="overT"></h1>
+        <p id="overP"></p>
+        <div class="row" style="justify-content:center">
+          <button class="primary" id="againSame">同じ地形でもう一度</button>
+          <button id="againNew">新しい戦場</button>
+          <button id="toTitle">マップ・難易度を変える</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="bar">
+    <div class="grp money" title="資金：時間で増え、敵を倒すとボーナス">
+      <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9" fill="#f2c14e" stroke="#8a6a1c" stroke-width="2"/><path d="M12 7v10M9 9.5h4.5a2 2 0 010 4H10a2 2 0 000 4h4.5" fill="none" stroke="#6b5214" stroke-width="1.8" stroke-linecap="round"/></svg>
+      <div><b id="moneyV">0</b><small id="incV"></small><small id="emV" style="color:#ffaaa0"></small></div>
+    </div>
+    <div class="grp" id="buildG" style="display:none"><span class="lbl">築城</span></div>
+    <div class="grp" id="sizeG"><span class="lbl">規模</span>
+      <button data-size="S" class="on" title="小隊：基本の大きさ">小隊<span class="k">×1</span></button>
+      <button data-size="M" title="中隊：小隊3つ分の人数と資金。1つの部隊として動く">中隊<span class="k">×3</span></button>
+      <button data-size="L" title="大隊：小隊9つ分の人数と資金。1つの部隊として動く">大隊<span class="k">×9</span></button>
+    </div>
+    <div class="grp" id="buyG"><span class="lbl">雇う</span></div>
+    <div class="grp" id="formG"><span class="lbl">陣形</span>
+      <button data-f="line">横隊<span class="k">1</span></button>
+      <button data-f="column">縦隊<span class="k">2</span></button>
+      <button data-f="square">方陣<span class="k">3</span></button>
+      <button data-f="wedge">楔形<span class="k">4</span></button>
+      <button data-f="loose">散開<span class="k">5</span></button>
+    </div>
+    <div class="grp" id="ordG"><span class="lbl">命令</span>
+      <button id="cAll">全選択<span class="k">Q</span></button>
+      <button id="cStop">待機<span class="k">H</span></button>
+      <button id="cCharge">突撃<span class="k">C</span></button>
+      <button id="cRetreat">退却<span class="k">R</span></button>
+      <button id="cFlag" title="敵の旗へ向かう。途中の敵は自動で攻撃する">旗取り<span class="k">F</span></button>
+    </div>
+    <div class="grp" id="ctlG"></div>
+  </div>
+</div>
+<script>
+(()=>{
+'use strict';
+/* ================= 定数・データ ================= */
+const W=4000,H=2400,CELL=40,GW=100,GH=60,DEPLOY_X=1600,BASE_R=120,FLAG_TIMEOUT=25;
+const EC=20,EW=W/EC,EH=H/EC; // 標高（高さ）の細かいマス：20px単位
+const START_MONEY=10000,INCOME=20; // お金は時間だけで増える（敵を倒しても増えない。両軍同じ）
+// 部隊の規模：小隊（基本）・中隊（3倍）・大隊（9倍）。人数も資金も倍率どおり
+const SIZE={S:{name:'小隊',mul:1,bars:0},M:{name:'中隊',mul:3,bars:1},L:{name:'大隊',mul:9,bars:2}};
+let buySize='S';
+let moneyGrow=true; // false：お金が増えないモード（両軍とも）
+const costOf=(k,sz)=>UT[k].cost*SIZE[sz].mul;
+const PLAIN=0,ROAD=1,FOREST=2,HILL=3,RIVER=4,MOUNT=5,WALL=6,GATE=7,MOAT=8,FENCE=9,YAGURA=10,HOUSE=11;
+const TERR=[
+  {name:'平地',spd:1,rgb:[93,139,71],fx:'標準の地形'},
+  {name:'道',spd:1.3,rgb:[168,148,102],fx:'縦隊なら移動+30%（他の陣形は+10%）'},
+  {name:'森',spd:0.6,rgb:[46,90,43],fx:'移動-40%／受ける矢・砲撃が半分／騎兵は戦闘力-40%'},
+  {name:'丘',spd:0.8,rgb:[143,156,88],fx:'移動-20%／射程・射撃威力+20%／丘の下への近接攻撃+25%'},
+  {name:'川',spd:0.4,rgb:[58,116,163],fx:'移動-60%／川の中で受ける近接被害+30%・与える近接被害-30%（浅瀬と橋は普通に通れる）'},
+  {name:'山',spd:0.6,rgb:[112,104,92],fx:'通れない。峠（山の切れ目）を通るか、回り込む'},
+  {name:'城壁',spd:0.6,rgb:[125,118,107],fx:'通れない。地上からの矢をさえぎる。持ち主は上に兵を置ける（1マス9人。上の兵は矢の被害-70%・射程+15%）'},
+  {name:'城門',spd:1,rgb:[110,80,50],fx:'持ち主の軍は通れる。敵は壊すまで通れない（門に張り付いて近接攻撃で壊す）'},
+  {name:'堀',spd:0.6,rgb:[46,92,130],fx:'水の堀。通れない（矢は越える）。門の前の橋を渡る'},
+  {name:'柵',spd:0.6,rgb:[120,95,60],fx:'両軍とも通れない。矢は通す。敵の近接部隊は壊せる'},
+  {name:'矢倉',spd:0.6,rgb:[150,140,120],fx:'城壁と同じ。上に1マス30人（1小隊）。上の兵は矢の被害-70%・射程+30%'},
+  {name:'建物',spd:0.6,rgb:[120,110,95],fx:'天守・御殿など。通れない。矢をさえぎる。上には登れない'}
+];
+const CASTLES=['himeji','osaka','kumamoto','matsumoto','nagoya','nijo','odawara','matsue','goryo','yama','ringJ','lineJ','west','star'];
+const CASTLE_NAME={himeji:'姫路城ふう',osaka:'大坂城ふう',kumamoto:'熊本城ふう',matsumoto:'松本城ふう',nagoya:'名古屋城ふう',nijo:'二条城ふう',odawara:'小田原城ふう',matsue:'松江城ふう',goryo:'五稜郭ふう',yama:'山城（戦国の砦）',ringJ:'日本の城（輪郭式）',lineJ:'日本の城（連郭式）',west:'西洋の城',star:'星形要塞'};
+const MAPS={
+  plain:{name:'平原',desc:'川・森・丘のある平原。川は浅瀬と橋で渡る'},
+  hills:{name:'起伏',desc:'大きな高低差のある丘陵地帯。高い所を取った側が有利'},
+  mount:{name:'山脈',desc:'中央に通れない山脈。峠は数か所だけ。どの峠を攻め、どこを守るか'},
+  siege:{name:'攻城戦',desc:'どちらか一方が城を持つ。敵の城は、姫路城ふう・大坂城ふう・五稜郭ふうなど14種類のどれか。堀は通れず、橋と城門を通る。攻める側は資金1.5倍。城門を壊して旗を奪え'}
+};
+const GATE_HP=600,FENCE_HP=80;
+const KEEP={himeji:[14,30],osaka:[14,32],kumamoto:[13,31],matsumoto:[15,30],nagoya:[16,29],nijo:[12,32],odawara:[9,31],matsue:[17,31],goryo:[19,28],yama:[12,30],ringJ:[16,32],lineJ:[6,30],west:[17,33],star:[17,32]};
+const UT={
+  inf:{name:'歩兵',men:30,cost:100,hp:10,melee:1.0,def:1.0,spd:38,reach:12,good:'万能。多くの歩兵と互角以上',bad:'騎兵の側面突撃',desc:'剣と盾の標準部隊'},
+  spear:{name:'槍兵',men:30,cost:110,hp:10,melee:0.85,def:1.05,spd:34,reach:18,antiCav:2.5,good:'騎兵（被害2.5倍）。正面からの突撃を止める',bad:'弓兵、重装歩兵',desc:'長槍の部隊'},
+  heavy:{name:'重装歩兵',men:30,cost:150,hp:14,melee:1.2,def:1.5,spd:28,reach:12,arrowRes:0.5,fatMul:1.5,good:'歩兵・槍兵。矢の被害半減',bad:'遅い・疲れやすい・騎兵の側面突撃',desc:'重い鎧の精鋭'},
+  archer:{name:'弓兵',men:30,cost:120,hp:8,melee:0.45,def:0.8,spd:38,reach:10,range:320,ammo:25,reload:3,shot:0.55,good:'足の遅い敵、縦隊・方陣の敵',bad:'騎兵、近接戦、雨',desc:'遠距離射撃。矢は25斉射分'},
+  cav:{name:'騎兵',men:20,cost:170,hp:14,melee:1.3,def:1.0,spd:85,reach:13,charge:3,spaceMul:1.4,good:'弓兵。側面・背後への突撃（威力3倍）',bad:'槍兵、方陣、森',desc:'高速の打撃部隊（20騎）'}
+};
+// 兵種マーク（24×24のSVGパス。ボタンと戦場で共通）
+const ICON={
+  inf:'M12 2.5V15.5M7 15.5H17M12 15.5V21.5M10 21.5H14',
+  spear:'M12 2L15 7L12 10.5L9 7ZM12 10.5V22',
+  heavy:'M12 2.5L19.5 5.5V11C19.5 16 16 19.5 12 21.5C8 19.5 4.5 16 4.5 11V5.5Z',
+  archer:'M7 3C17 6 17 18 7 21M7 3V21M3.5 12H20M17 9L20 12L17 15',
+  cav:'M6.5 21V11C6.5 6 9 3 12 3C15 3 17.5 6 17.5 11V21M4 21H9M15 21H20',
+  art:'M3 9.5L17 5L18.3 9L4.3 13.5ZM5 17A4 4 0 1 0 13 17A4 4 0 1 0 5 17'
+};
+const ICON2D={};for(const k in ICON)ICON2D[k]=new Path2D(ICON[k]);
+function svgIcon(k,col,size){const s=size||22;return '<svg viewBox="0 0 24 24" width="'+s+'" height="'+s+'"><path d="'+ICON[k]+'" fill="none" stroke="#0b0f15" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="'+ICON[k]+'" fill="none" stroke="'+col+'" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'}
+const FORM={
+  line:{name:'横隊',spacing:10,spd:0.85,mdef:1.0,rdef:1.0,turn:0.7,desc:'横に広い。戦える人数が多いが側面に弱く、向きを変えるのが遅い'},
+  column:{name:'縦隊',spacing:10,spd:1.2,mdef:1.25,rdef:1.3,turn:1.8,desc:'行軍用。速く道でさらに速い。戦闘に弱く矢・砲に脆い'},
+  square:{name:'方陣',spacing:10,spd:0.55,mdef:0.85,rdef:1.2,turn:2.2,noFlank:true,desc:'全方位を守る。側面・背後の不利なし、騎兵の被害半減・突撃無効。遅い'},
+  wedge:{name:'楔形',spacing:10,spd:0.95,mdef:1.15,rdef:1.0,turn:1.1,charge:1.6,desc:'突破用。突撃の威力が上がる（騎兵以外も1.6倍）。守りは薄い'},
+  loose:{name:'散開',spacing:20,spd:1.0,mdef:1.3,rdef:0.5,turn:1.3,desc:'間隔を広げる。矢・砲の被害が半分。近接戦に弱い'}
+};
+const WEATHER={
+  clear:{key:'clear',name:'晴れ',desc:'特に影響なし',range:1,rdmg:1,spd:1,fat:1,artReload:1},
+  rain:{key:'rain',name:'雨',desc:'弓の威力と射程が下がる。移動がやや遅く、疲れやすい',range:0.85,rdmg:0.6,spd:0.9,fat:1.3,artReload:1.4},
+  fog:{key:'fog',name:'霧',desc:'見た目がかすむだけ（戦闘への影響なし）',range:1,rdmg:1,spd:1,fat:1,artReload:1}
+};
+const AIP={
+  aggressive:{name:'猛攻型',desc:'早くから押し寄せ、騎兵で側面を突いてくる',w:{inf:3,spear:1,heavy:1,archer:1.2,cav:2.2},guards:1,holdUntil:0,cavGo:8},
+  defensive:{name:'堅守型',desc:'守りを固め、弓で削ってくる。時間が経つと前進',w:{inf:1,spear:2,heavy:2,archer:3,cav:0.6},guards:2,holdUntil:40,cavGo:40},
+  balanced:{name:'均衡型',desc:'様子を見ながら前進し、弱った部隊や側面を狙う',w:{inf:2,spear:1.5,heavy:1,archer:2,cav:1.2},guards:1,holdUntil:10,cavGo:20}
+};
+// 難易度：資金と増え方は両軍同じ。敵将が状況を判断する間隔だけが変わる
+const DIFF={easy:{name:'やさしい',think:1.6},normal:{name:'ふつう',think:0.8},hard:{name:'むずかしい',think:0.4}};
+const COL=[
+  {inf:'#3d7fd9',spear:'#2e6cb5',heavy:'#56698a',archer:'#86b7ee',cav:'#2a5aa8',art:'#60738f',dark:'#15345f',flag:'#3b82d6',icon:'#9fd0ff'},
+  {inf:'#d9473d',spear:'#b5392e',heavy:'#8a5a56',archer:'#ee9285',cav:'#a82e28',art:'#8f6560',dark:'#5f1714',flag:'#d6453b',icon:'#ffaaa0'}
+];
+const bases=[{x:200,y:H/2},{x:W-200,y:H/2}];
+
+/* ================= ユーティリティ ================= */
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+const rand=(a,b)=>a+Math.random()*(b-a);
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function angDiff(a,b){let d=b-a;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d}
+function turnTo(a,b,mx){const d=angDiff(a,b);return Math.abs(d)<=mx?b:a+Math.sign(d)*mx}
+function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function weighted(keys,w){let s=0;for(const k of keys)s+=w[k]||0.01;let r=Math.random()*s;for(const k of keys){r-=w[k]||0.01;if(r<=0)return k}return keys[keys.length-1]}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function $(id){return document.getElementById(id)}
+
+/* ================= 状態 ================= */
+let grid=null,seed=1,tcv=null,miniTerr=null;
+let elev=new Float32Array(EW*EH),gates=[],gateAt=new Int16Array(GW*GH).fill(-1),nearWall=new Uint8Array(GW*GH),obst=false,navVer=0;
+let mapKey='random',mapType='plain',siegeDef=-1,castleStyle='',castle=null,castleDeco=[];
+let siegeKey='random',baseGrid=new Uint8Array(GW*GH);
+let squads=[],flags=[],volleys=[],arrows=[],shells=[],parts=[],corpses=[],craters=[];
+let phase='title',paused=false,speed=1,time=0,diffKey='normal',diff=DIFF.normal,weather=WEATHER.clear,ai=null,nid=1,uid=1;
+let money=[0,0],stats={lost:[0,0]};
+let aiT=0,uiT=0,miniT=0,hover=null;
+const cam={x:W/2,y:H/2,z:0.5};
+const drops=[];for(let i=0;i<140;i++)drops.push({x:Math.random(),y:Math.random(),v:rand(0.6,1)});
+
+function cellIdx(x,y){return clamp(Math.floor(y/CELL),0,GH-1)*GW+clamp(Math.floor(x/CELL),0,GW-1)}
+function terrAt(x,y){return grid[cellIdx(x,y)]}
+// 標高（0〜1）。細かいマスの値をなめらかにつなぐ
+function elevAt(x,y){
+  const fx=clamp(x/EC-0.5,0,EW-1.001),fy=clamp(y/EC-0.5,0,EH-1.001),ix=fx|0,iy=fy|0,tx=fx-ix,ty=fy-iy,i=iy*EW+ix;
+  return (elev[i]*(1-tx)+elev[i+1]*tx)*(1-ty)+(elev[i+EW]*(1-tx)+elev[i+EW+1]*tx)*ty;
+}
+// 通れないマス（山・城壁・敵の壊れていない城門）
+function blockedIdx(i,team){const t=grid[i];if(t===MOUNT||t===WALL||t===MOAT||t===YAGURA||t===HOUSE)return true;if(t===FENCE){const g=gates[gateAt[i]];return !!g&&!g.broken}if(t===GATE){const g=gates[gateAt[i]];return !!g&&!g.broken&&g.team!==team}return false}
+function blocked(x,y,team){if(x<0||y<0||x>=W||y>=H)return true;return blockedIdx(cellIdx(x,y),team)}
+function lineClear(x0,y0,x1,y1,team){
+  const d=Math.hypot(x1-x0,y1-y0),n=Math.ceil(d/16);
+  for(let k=1;k<=n;k++){const t=k/n;if(blocked(x0+(x1-x0)*t,y0+(y1-y0)*t,team))return false}
+  return true;
+}
+function nearestFreeIdx(i,team){
+  if(!blockedIdx(i,team))return i;
+  const cx=i%GW,cy=(i/GW)|0;
+  for(let r=1;r<25;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;
+    const j=y*GW+x;if(!blockedIdx(j,team))return j;
+  }
+  return i;
+}
+function freePoint(x,y,team){
+  x=clamp(x,10,W-10);y=clamp(y,10,H-10);
+  if(!obst||!blocked(x,y,team))return{x,y};
+  const j=nearestFreeIdx(cellIdx(x,y),team);return{x:(j%GW+0.5)*CELL,y:(((j/GW)|0)+0.5)*CELL};
+}
+// ---- 道さがし（A*）：山や城壁を避け、峠や城門を通る道を探す ----
+const PN=GW*GH,pG=new Float32Array(PN),pFrom=new Int32Array(PN),pSeen=new Uint32Array(PN),pDone=new Uint32Array(PN);let pStamp=0;
+function stepCost(i,team){
+  const t=grid[i];
+  if(t===MOUNT||t===WALL||t===MOAT||t===YAGURA||t===HOUSE)return -1;
+  let c=t===ROAD?0.8:t===FOREST?1.7:t===RIVER?2.5:t===HILL?1.25:1;
+  if(t===GATE){const g=gates[gateAt[i]];if(g&&!g.broken&&g.team!==team)c=30}
+  if(t===FENCE){const g=gates[gateAt[i]];if(g&&!g.broken){if(g.team===team)return -1;c=8}}
+  return c+nearWall[i]*0.8;
+}
+function findPath(team,sx,sy,gx,gy){
+  const s=cellIdx(sx,sy),g=nearestFreeIdx(cellIdx(gx,gy),team);
+  if(s===g)return[{x:gx,y:gy}];
+  pStamp++;const heap=[],hf=[];
+  const push=(i,f)=>{heap.push(i);hf.push(f);let k=heap.length-1;while(k>0){const p=(k-1)>>1;if(hf[p]<=hf[k])break;[heap[p],heap[k]]=[heap[k],heap[p]];[hf[p],hf[k]]=[hf[k],hf[p]];k=p}};
+  const pop=()=>{const top=heap[0],li=heap.pop(),lf=hf.pop();if(heap.length){heap[0]=li;hf[0]=lf;let k=0;for(;;){const a=2*k+1,b=a+1;let m=k;if(a<heap.length&&hf[a]<hf[m])m=a;if(b<heap.length&&hf[b]<hf[m])m=b;if(m===k)break;[heap[m],heap[k]]=[heap[k],heap[m]];[hf[m],hf[k]]=[hf[k],hf[m]];k=m}}return top};
+  const gx0=g%GW,gy0=(g/GW)|0;
+  const hh=i=>{const dx=Math.abs(i%GW-gx0),dy=Math.abs(((i/GW)|0)-gy0);return 0.8*(Math.max(dx,dy)+0.414*Math.min(dx,dy))};
+  pG[s]=0;pSeen[s]=pStamp;pFrom[s]=-1;push(s,hh(s));
+  let found=false,iter=0;
+  while(heap.length&&iter++<PN*2){
+    const i=pop();if(pDone[i]===pStamp)continue;pDone[i]=pStamp;
+    if(i===g){found=true;break}
+    const x=i%GW,y=(i/GW)|0,ei=elevAt((x+0.5)*CELL,(y+0.5)*CELL);
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+      if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;
+      const j=ny*GW+nx;if(pDone[j]===pStamp)continue;
+      let c=stepCost(j,team);if(c<0)continue;
+      if(dx&&dy){if(stepCost(y*GW+nx,team)<0||stepCost(ny*GW+x,team)<0)continue;c*=1.414}
+      c+=Math.abs(elevAt((nx+0.5)*CELL,(ny+0.5)*CELL)-ei)*8;
+      const ng=pG[i]+c;
+      if(pSeen[j]!==pStamp||ng<pG[j]){pSeen[j]=pStamp;pG[j]=ng;pFrom[j]=i;push(j,ng+hh(j))}
+    }
+  }
+  if(!found)return null;
+  const out=[];for(let i=g;i!==-1&&i!==s;i=pFrom[i])out.push({x:(i%GW+0.5)*CELL,y:(((i/GW)|0)+0.5)*CELL});
+  out.reverse();out.push({x:gx,y:gy});
+  return out;
+}
+// 小隊の中心が次に向かう点（障害物がなければ目的地そのもの）
+function navPoint(s,gx,gy){
+  if(!obst)return{x:gx,y:gy};
+  if(time>=(s.navT||0)){
+    s.navT=time+0.5;
+    if(lineClear(s.x,s.y,gx,gy,s.team))s.path=null;
+    else{
+      const gk=cellIdx(gx,gy),pk=s.pathGoal==null?-1:s.pathGoal;
+      const moved=pk<0?99:Math.max(Math.abs(gk%GW-pk%GW),Math.abs(((gk/GW)|0)-((pk/GW)|0)));
+      if(!s.path||s.pathVer!==navVer||moved>2){s.path=findPath(s.team,s.x,s.y,gx,gy);s.pathGoal=gk;s.pathVer=navVer;s.pi=0}
+    }
+  }
+  const P=s.path;if(!P)return{x:gx,y:gy};
+  for(let k=0;k<3&&s.pi<P.length-1&&lineClear(s.x,s.y,P[s.pi+1].x,P[s.pi+1].y,s.team);k++)s.pi++;
+  if(s.pi<P.length-1&&Math.hypot(P[s.pi].x-s.x,P[s.pi].y-s.y)<22)s.pi++;
+  if(s.pi>=P.length-1)return{x:gx,y:gy};
+  return P[s.pi];
+}
+
+﻿// ---- 城づくり（左側＝自軍側の向きで作り、敵側なら左右反転する） ----
+// 城壁の輪（曲輪）・堀・門・枡形・天守などを組み合わせて、14種類の城を作る
+function buildCastle(style,d,X){
+  const L=(x,y)=>(x>=0&&y>=0&&x<GW&&y<GH)?y*GW+X(x):-1;
+  const put=(x,y,t)=>{const i=L(x,y);if(i>=0)grid[i]=t};
+  const get=(x,y)=>{const i=L(x,y);return i<0?-1:grid[i]};
+  const gx=x=>(X(0)===0?x:GW-x)*CELL,gy=y=>y*CELL;
+  const rings=[],fencesL=[];
+  const ring=(pts,o)=>rings.push({p:pts,o:o||{}});
+  const box=(x0,y0,x1,y1,c)=>{c=c||0;return c?[[x0+c,y0],[x1-c,y0],[x1-c,y0+c],[x1,y0+c],[x1,y1-c],[x1-c,y1-c],[x1-c,y1],[x0+c,y1],[x0+c,y1-c],[x0,y1-c],[x0,y0+c],[x0+c,y0+c]]:[[x0,y0],[x1,y0],[x1,y1],[x0,y1]]};
+  const line=(a,b)=>lineCells({x:(a[0]+0.5)*CELL,y:(a[1]+0.5)*CELL},{x:(b[0]+0.5)*CELL,y:(b[1]+0.5)*CELL}).map(i=>[i%GW,(i/GW)|0]);
+  const edges=P=>P.map((a,i)=>[a,P[(i+1)%P.length]]);
+  // 堀 → 城壁 → 矢倉 の順に置く
+  const finish=()=>{
+    for(const r of rings){
+      const w=r.o.m||0;if(!w)continue;
+      // 輪の外側を塗り分け、壁から w マス以内を堀にする
+      const K=41,st=new Uint8Array(K*GH),cells=[];for(const [a,b] of edges(r.p))for(const [x,y] of line(a,b)){st[y*K+x]=1;cells.push([x,y])}
+      const q=[];const push=(x,y)=>{if(x>=0&&y>=0&&x<K&&y<GH&&!st[y*K+x]){st[y*K+x]=2;q.push([x,y])}};
+      for(let x=0;x<K;x++){push(x,0);push(x,GH-1)}for(let y=0;y<GH;y++)push(K-1,y);
+      if(r.p.every(v=>v[0]>0))for(let y=0;y<GH;y++)push(0,y);
+      for(let h=0;h<q.length;h++){const [x,y]=q[h];push(x+1,y);push(x-1,y);push(x,y+1);push(x,y-1)}
+      for(const [x,y] of cells)for(let b=-w;b<=w;b++)for(let a=-w;a<=w;a++){const xx=x+a,yy=y+b;if(Math.hypot(a,b)<=w+0.45&&xx>=0&&yy>=0&&xx<K&&yy<GH&&st[yy*K+xx]===2)put(xx,yy,MOAT)}
+    }
+    for(const r of rings){
+      castleDeco.push({k:'floor',p:r.p.map(([x,y])=>[gx(x+0.5),gy(y+0.5)]),c:r.o.f||0});
+      const t=r.o.fence?FENCE:WALL;for(const [a,b] of edges(r.p))for(const [x,y] of line(a,b))if(!(t===FENCE&&get(x,y)===WALL))put(x,y,t);
+    }
+    for(const r of rings){
+      if(r.o.fence||r.o.y===0)continue;
+      for(const [x,y] of r.p)if(get(x,y)===WALL&&(r.o.y!==2||(x+y)%2===0))put(x,y,YAGURA);
+      if(r.o.step)for(const [a,b] of edges(r.p))line(a,b).forEach(([x,y],k)=>{if(k%r.o.step===0&&get(x,y)===WALL)put(x,y,YAGURA)});
+    }
+  };
+  const wallL=(a,b)=>{for(const [x,y] of line(a,b))if(get(x,y)!==YAGURA)put(x,y,WALL)};
+  const fenceL=(a,b)=>{for(const [x,y] of line(a,b)){const t=get(x,y);if(t===PLAIN||t===ROAD||t===FOREST||t===HILL)put(x,y,FENCE)}};
+  // 門と橋：V＝縦の壁、H＝横の壁。dir は外側の向き
+  const V=(x,y,dir)=>{for(let k=0;k<3;k++)put(x,y+k,GATE);for(let q=1;q<8;q++){let m=0;for(let k=0;k<3;k++)if(get(x+dir*q,y+k)===MOAT)m++;if(!m)break;for(let k=0;k<3;k++)put(x+dir*q,y+k,ROAD)}};
+  const H=(x,y,dir)=>{for(let k=0;k<3;k++)put(x+k,y,GATE);for(let q=1;q<8;q++){let m=0;for(let k=0;k<3;k++)if(get(x+k,y+dir*q)===MOAT)m++;if(!m)break;for(let k=0;k<3;k++)put(x+k,y+dir*q,ROAD)}};
+  // 枡形：門の内側の小さな囲い。up=-1 上へ、1 下へ折れて出る
+  const masu=(x,y,up)=>{wallL([x-4,y-2],[x,y-2]);wallL([x-4,y+4],[x,y+4]);wallL([x-4,y-2],[x-4,y+4]);V(x,y,1);H(x-3,up<0?y-2:y+4,0)};
+  // 斜めの壁の門
+  const D=(a,b,cx,cy)=>{
+    const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+    for(let y=Math.floor(my-3);y<=my+3;y++)for(let x=Math.floor(mx-3);x<=mx+3;x++)if(get(x,y)===WALL&&Math.hypot(x-mx,y-my)<1.8)put(x,y,GATE);
+    let nx=b[1]-a[1],ny=a[0]-b[0];const nl=Math.hypot(nx,ny);if(nx*(mx-cx)+ny*(my-cy)<0){nx=-nx;ny=-ny}
+    for(let t=0.5;t<7;t+=0.4)for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){const x=Math.round(mx+nx/nl*t)+ox,y=Math.round(my+ny/nl*t)+oy;if(get(x,y)===MOAT)put(x,y,ROAD)}
+  };
+  // 建物（通れない）：天守・御殿
+  const house=(k,x,y,w,h,o)=>{for(let b=0;b<h;b++)for(let a=0;a<w;a++)put(x+a,y+b,HOUSE);const x0=gx(x),x1=gx(x+w);castleDeco.push({k,x:Math.min(x0,x1),y:gy(y),w:w*CELL,h:h*CELL,dark:!!(o&&o.dark)})};
+  const tenshu=(x,y,n,o)=>house('tenshu',x,y,n,n,o),goten=(x,y,w,h)=>house('goten',x,y,w,h);
+  const pine=(...l)=>{for(const [x,y] of l)castleDeco.push({k:'pine',x:gx(x+0.5),y:gy(y+0.5)})};
+
+  if(style==='ringJ'){ // 輪郭式
+    ring(box(1,9,35,51,2),{m:2});ring(box(6,17,28,43,1),{m:2});ring(box(11,24,22,36),{m:2,f:1});finish();
+    masu(35,39,-1);H(18,9,-1);H(9,17,-1);V(22,29,1);
+    tenshu(12,25,3);goten(17,25,3,2);pine([30,20],[31,24],[4,30],[8,39],[25,40]);
+  }else if(style==='lineJ'){ // 連郭式
+    ring([[1,18],[32,18],[32,24],[34,24],[34,36],[32,36],[32,42],[1,42]],{m:2});finish();
+    for(const x of [11,22]){for(let y=19;y<42;y++){put(x+1,y,MOAT);put(x+2,y,MOAT)}wallL([x,18],[x,42]);put(x,18,YAGURA);put(x,42,YAGURA)}
+    masu(34,28,-1);H(26,18,-1);V(22,21,1);V(11,36,1);
+    tenshu(3,20,3);goten(14,34,4,3);pine([28,38],[17,21],[8,38],[4,38]);
+  }else if(style==='west'){ // 西洋の城
+    ring([[6,10],[26,10],[32,16],[32,44],[26,50],[6,50],[2,46],[2,14]],{m:2,step:6,f:2});ring(box(8,19,21,41,2),{step:5,f:2});finish();
+    V(32,29,1);H(15,10,-1);H(15,50,1);V(21,23,1);house('keep',11,25,4,4);
+  }else if(style==='star'){ // 星形要塞（四稜）
+    const P=[];for(let k=0;k<8;k++){const a=k*Math.PI/4,r=k%2?9.4:16;P.push([Math.round(18+Math.cos(a)*r),Math.round(30+Math.sin(a)*r)])}
+    ring(P,{m:3,f:2});ring(box(14,27,22,34),{f:2});finish();
+    D(P[0],P[7],18,30);D(P[2],P[3],18,30);V(14,29,-1);house('keep',18,27,3,3);
+  }else if(style==='himeji'){ // 姫路城ふう：渦巻き状の道と連立天守
+    ring([[2,10],[29,10],[29,13],[34,13],[34,46],[29,46],[29,50],[2,50]],{m:2});
+    ring([[5,16],[20,16],[20,18],[27,18],[27,40],[21,40],[21,44],[5,44]],{m:2});
+    ring([[9,21],[20,21],[20,36],[9,36]],{f:1});finish();
+    wallL([20,27],[27,27]);wallL([5,30],[9,30]);H(6,30,0);H(14,50,1);
+    masu(34,38,-1);H(12,10,-1);V(27,33,1);H(13,36,1);
+    tenshu(10,22,3);tenshu(17,22,2);tenshu(17,27,2);tenshu(10,28,2);goten(24,20,2,5);pine([31,16],[31,22],[30,30],[8,40],[16,40],[23,30]);
+  }else if(style==='osaka'){ // 大坂城ふう：広い二重の水堀と折れ曲がる石垣
+    ring([[2,8],[13,8],[13,10],[23,10],[23,8],[34,8],[34,18],[32,18],[32,28],[34,28],[34,40],[32,40],[32,52],[2,52]],{m:3});
+    ring([[9,20],[17,20],[17,18],[24,18],[24,40],[17,40],[17,42],[9,42]],{m:3,f:1});finish();
+    masu(34,32,-1);H(16,10,-1);H(16,52,1);V(24,24,1);
+    tenshu(11,22,4);goten(18,30,4,6);pine([5,14],[5,46],[29,14],[28,46],[29,24]);
+  }else if(style==='kumamoto'){ // 熊本城ふう：多くの矢倉と入り組んだ高い石垣
+    ring([[3,10],[20,10],[20,14],[31,14],[31,21],[35,21],[35,40],[29,40],[29,48],[10,48],[10,44],[3,44]],{m:1,step:5});
+    ring([[8,19],[16,19],[16,17],[26,17],[26,24],[24,24],[24,36],[17,36],[17,39],[8,39]],{step:5,f:1});finish();
+    wallL([24,31],[35,31]);V(35,25,1);H(17,48,1);V(24,27,1);H(29,31,0);
+    tenshu(10,21,3);tenshu(14,22,2);goten(18,19,4,3);pine([6,14],[14,44],[28,18],[32,37]);
+  }else if(style==='matsumoto'){ // 松本城ふう：三重の水堀と黒い天守
+    ring(box(1,9,36,51),{m:2,y:2});ring(box(6,16,28,44),{m:2});ring(box(11,23,22,37),{m:2,f:1});finish();
+    masu(36,29,1);H(8,9,-1);V(28,20,1);H(24,44,1);V(22,32,1);
+    tenshu(12,33,3,{dark:1});tenshu(15,34,2,{dark:1});goten(16,25,4,3);pine([4,14],[32,14],[32,46],[4,46],[25,40]);
+  }else if(style==='nagoya'){ // 名古屋城ふう：本丸のまわりに曲輪を並べる
+    ring(box(12,23,22,36),{m:2,f:1});ring(box(25,19,36,44,1),{m:1});ring(box(1,40,22,52),{m:1});ring(box(1,8,22,19),{m:1});finish();
+    masu(36,34,-1);V(25,28,-1);V(22,28,1);H(16,40,-1);H(16,36,1);V(22,45,1);H(16,19,1);H(16,23,-1);V(22,12,1);H(5,19,1);H(5,40,-1);
+    tenshu(13,24,3);tenshu(13,28,2);goten(18,31,3,4);goten(29,22,4,3);pine([5,12],[10,15],[6,46],[12,48],[33,40]);
+  }else if(style==='nijo'){ // 二条城ふう：四角い二重の堀と大きな御殿
+    ring(box(3,10,34,50),{m:2});ring(box(7,21,19,39),{m:2,f:1});finish();
+    masu(34,29,-1);H(16,10,-1);H(16,50,1);V(19,29,1);
+    goten(24,18,4,3);goten(26,21,4,3);goten(24,40,5,4);tenshu(8,36,2);goten(9,23,5,3);pine([24,14],[29,14],[6,14],[6,46],[30,46],[15,14]);
+  }else if(style==='odawara'){ // 小田原城ふう：町ごと囲む総構え
+    ring([[0,5],[28,5],[33,9],[37,15],[37,45],[33,51],[28,55],[0,55]],{m:1,y:2});
+    ring(box(1,16,28,44,1),{m:1});ring(box(3,23,18,37),{m:2,f:1});finish();
+    V(37,24,1);V(37,36,1);H(12,5,-1);H(12,55,1);V(28,20,1);H(20,44,1);V(18,32,1);
+    tenshu(4,24,3);goten(11,24,4,2);for(const [x,y] of [[5,9],[12,9],[20,9],[5,49],[12,49],[20,49],[31,20],[31,40]])goten(x,y,2,2);pine([24,12],[26,50],[33,30],[9,12]);
+  }else if(style==='matsue'){ // 松江城ふう：幅の広い水堀の水城
+    ring([[7,17],[22,17],[22,15],[29,15],[29,26],[31,26],[31,38],[27,38],[27,44],[7,44]],{m:4});ring(box(11,22,21,36),{f:1});finish();
+    masu(31,30,-1);H(12,17,-1);H(13,36,1);
+    tenshu(12,23,3,{dark:1});goten(23,18,4,3);pine([9,40],[18,40],[24,34],[9,20],[25,41]);
+  }else if(style==='goryo'){ // 五稜郭ふう：五つの角の星形と水堀
+    const P=[];for(let k=0;k<10;k++){const a=-Math.PI/10+k*Math.PI/5,r=k%2?8.6:16;P.push([Math.round(18+Math.cos(a)*r),Math.round(30+Math.sin(a)*r)])}
+    ring(P,{m:3,f:1});finish();
+    D(P[0],P[1],18,30);D(P[4],P[5],18,30);D(P[8],P[9],18,30);
+    goten(14,28,3,4);goten(20,31,3,2);pine([12,24],[22,25],[24,35],[12,36],[18,38]);
+  }else{ // 山城（戦国の砦）：柵と空堀で段々に守る
+    ring([[2,8],[18,8],[30,14],[36,24],[36,38],[30,46],[18,52],[2,52]],{fence:1});
+    ring([[4,16],[16,14],[26,20],[29,30],[26,40],[16,46],[4,44]],{m:1,y:2});
+    ring([[7,23],[17,22],[20,30],[17,38],[7,37]],{f:1});finish();
+    fenceL([33,18],[33,27]);fenceL([33,33],[33,43]);
+    V(36,30,1);D([26,20],[29,30],15,30);D([4,16],[16,14],12,30);D([17,38],[20,30],12,30);
+    tenshu(8,25,2);goten(8,33,3,2);goten(21,24,2,2);pine([10,11],[20,48],[31,30],[6,48],[24,14],[22,36]);
+  }
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<PN;i++)if(isRamp(grid[i])||grid[i]===GATE){const x=(i%GW)*CELL,y=((i/GW)|0)*CELL;x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);y0=Math.min(y0,y);y1=Math.max(y1,y+CELL)}
+  castle={x0,x1,y0,y1};
+}
+// つながった城門・柵を部品としてまとめる
+function makeGates(team){
+  gates=[];gateAt.fill(-1);
+  const add=(cells,fence)=>{
+    const gi=gates.length;let sx=0,sy=0,a0=1e9,b0=1e9,a1=-1e9,b1=-1e9;
+    for(const i of cells){gateAt[i]=gi;const x=(i%GW)*CELL,y=((i/GW)|0)*CELL;sx+=x+20;sy+=y+20;a0=Math.min(a0,x);b0=Math.min(b0,y);a1=Math.max(a1,x+CELL);b1=Math.max(b1,y+CELL)}
+    const hp=fence?FENCE_HP:GATE_HP;
+    gates.push({team,hp,max:hp,broken:false,fence,cells,x0:a0,y0:b0,x1:a1,y1:b1,x:sx/cells.length,y:sy/cells.length});
+  };
+  for(let i=0;i<PN;i++){
+    if(gateAt[i]>=0)continue;
+    if(grid[i]===FENCE)add([i],true);
+    else if(grid[i]===GATE){
+      const cells=[i],seen=new Set(cells);
+      for(let h=0;h<cells.length;h++)for(const j of [cells[h]-1,cells[h]+1,cells[h]-GW,cells[h]+GW])if(j>=0&&j<PN&&grid[j]===GATE&&!seen.has(j)){seen.add(j);cells.push(j)}
+      add(cells,false);
+    }
+  }
+}
+// 真上から見た屋根：四方の面の明るさを変えて立体に見せる
+function roof(g,x,y,w,h,cols,ridge){
+  const s=Math.min(w,h)/2*(ridge||1),A=[x,y],B=[x+w,y],C=[x+w,y+h],E=[x,y+h],p=w>=h?[x+s,y+h/2]:[x+w/2,y+s],q=w>=h?[x+w-s,y+h/2]:[x+w/2,y+h-s];
+  const face=(pts,c)=>{g.fillStyle=c;g.beginPath();pts.forEach(([a,b],i)=>i?g.lineTo(a,b):g.moveTo(a,b));g.closePath();g.fill()};
+  if(w>=h){face([A,B,q,p],cols[0]);face([B,C,q],cols[2]);face([C,E,p,q],cols[3]);face([E,A,p],cols[1])}
+  else{face([A,B,p],cols[0]);face([B,C,q,p],cols[2]);face([C,E,q],cols[3]);face([E,A,p,q],cols[1])}
+  g.strokeStyle='rgba(0,0,0,.28)';g.lineWidth=0.8;g.beginPath();
+  for(let k=5;k<w;k+=5){const t=Math.min(1,Math.min(k,w-k)/s)*h/2;g.moveTo(x+k,y);g.lineTo(x+k,y+t);g.moveTo(x+k,y+h);g.lineTo(x+k,y+h-t)}
+  for(let k=5;k<h;k+=5){const t=Math.min(1,Math.min(k,h-k)/s)*w/2;g.moveTo(x,y+k);g.lineTo(x+t,y+k);g.moveTo(x+w,y+k);g.lineTo(x+w-t,y+k)}
+  g.stroke();g.strokeStyle=cols[4];g.lineWidth=2.2;g.beginPath();g.moveTo(...p);g.lineTo(...q);for(const [a,b] of w>=h?[[A,p],[E,p],[B,q],[C,q]]:[[A,p],[B,p],[C,q],[E,q]]){g.moveTo(...a);g.lineTo(...b)}g.stroke();
+}
+const RTILE=['#6f7882','#626a74','#4b525b','#3f454d','#8d969f'],RDARK=['#4a5058','#41464e','#30353b','#272b30','#6d747c'],RWOOD=['#8a6f4e','#7c6344','#5f4a31','#513f2a','#a58a66'],RSLATE=['#7f7a76','#726d69','#57534f','#4a4643','#9c9792'];
+function drawDeco(g,o,ox){
+  const X=o.x-ox,Y=o.y,w=o.w,h=o.h;
+  if(o.k==='floor'){g.fillStyle=o.c===1?'rgba(196,180,142,.42)':o.c===2?'rgba(150,144,130,.35)':'rgba(170,150,112,.2)';g.beginPath();o.p.forEach(([a,b],i)=>i?g.lineTo(a-ox,b):g.moveTo(a-ox,b));g.closePath();g.fill();return}
+  if(o.k==='pine'){g.drawImage(treeCv,((o.x*7+o.y)/40%6|0)*80,0,80,80,X-17,Y-17,34,34);return}
+  for(const [a,b] of [[5,5],[w-5,5],[5,h-5],[w-5,h-5]])if(grid[cellIdx(o.x+a,o.y+b)]!==HOUSE)return; // 一部でも消された建物は描かない
+  g.fillStyle='rgba(0,0,0,.4)';g.fillRect(X+7,Y+9,w,h);
+  if(o.k==='tenshu'){
+    // 天守：石垣の台の上に、下から順に小さくなる屋根を重ねる
+    g.fillStyle='#837e74';g.fillRect(X-3,Y-3,w+6,h+6);g.strokeStyle='rgba(30,28,24,.5)';g.lineWidth=1;g.strokeRect(X-3,Y-3,w+6,h+6);
+    const n=w>=120?4:3,cols=o.dark?RDARK:RTILE;
+    for(let k=0;k<n;k++){
+      const m=4+k*w*0.115;
+      g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X+m+3,Y+m+4,w-m*2,h-m*2);
+      roof(g,X+m,Y+m,w-m*2,h-m*2,cols);
+      if(k<n-1){const c=m+w*0.085;g.fillStyle=o.dark?'#2b2825':'#efeadd';g.fillRect(X+c,Y+c,w-c*2,h-c*2)}
+    }
+    g.fillStyle='#d8b04a';const r=w*0.07;g.fillRect(X+w/2-r-2,Y+h/2-2,4,4);g.fillRect(X+w/2+r-2,Y+h/2-2,4,4);
+  }else if(o.k==='keep'){
+    g.fillStyle='#8f887c';g.fillRect(X,Y,w,h);g.fillStyle='#a9a294';for(let k=2;k<w-6;k+=14){g.fillRect(X+k,Y,8,7);g.fillRect(X+k,Y+h-7,8,7)}for(let k=2;k<h-6;k+=14){g.fillRect(X,Y+k,7,8);g.fillRect(X+w-7,Y+k,7,8)}
+    roof(g,X+16,Y+16,w-32,h-32,RSLATE);for(const [a,b] of [[0,0],[w,0],[0,h],[w,h]]){g.fillStyle='#7d766b';g.beginPath();g.arc(X+a,Y+b,15,0,7);g.fill();g.strokeStyle='#4a453e';g.lineWidth=2;g.stroke();g.fillStyle='#a69d8f';g.beginPath();g.arc(X+a,Y+b,8,0,7);g.fill()}
+  }else{g.fillStyle='#e9e2d0';g.fillRect(X+3,Y+3,w-6,h-6);roof(g,X-3,Y-3,w+6,h+6,w*h>19000?RTILE:RWOOD)}
+}
+
+
+/* ================= 築城（城壁・矢倉・城門・柵・堀・橋） ================= */
+const BUILD_MONEY=10000;
+const PARTS={wall:{t:WALL,name:'城壁',cost:10},yagura:{t:YAGURA,name:'矢倉',cost:40},gate:{t:GATE,name:'城門',cost:30},fence:{t:FENCE,name:'柵',cost:4},moat:{t:MOAT,name:'堀',cost:6},bridge:{t:ROAD,name:'橋',cost:5}};
+const COST_OF={};for(const k in PARTS)COST_OF[PARTS[k].t]=PARTS[k].cost;COST_OF[HOUSE]=8;
+const SW=1640; // 城の絵を描く範囲の横幅
+// 最初から置いてある城（W 城壁・Y 矢倉・G 城門・F 柵・M 堀・B 橋）
+const MY_CASTLE={x:21,y:9,rows:["WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWM",".......Y.....................WM","...Y...W......WWY............WM",".......W....YWW.......Y.Y....WM",".......W...WW.......M.....MM.WM","..Y....Y...W.....MMMM......M.WM",".......W..WW....MM.........M.WM",".......W..Y....MM..........M.WM","....Y..W..W....M...........M.WM","....W..Y..W....M...........M.WM","...WW..W..W....M...........M.WM","...W...W..Y....M...........M.WM","...W...W..W....M.........MMM.WM","...Y...W..Y....MMM.Y...YMM...WM","...W...Y..W......MMMMMMMM....WM","...W......W..................WM","...W.....WWWW................WM","...W....WW..YWWWYWWYWWWWWWYWWYM",".YWW...WW....................WM","...YWWWY.....................WM",".....WW......Y.............Y.WM","......W.............Y........WM","......WW.....................WM","..Y....WW......FFYFFFFF.Y....WM",".......WW...FFFFFFFFF.FFFFFF.WM","......WW..YFFFFFFFF...FFF....WM","......W.............YWWWWWGWWYM","......W.............WMMMMBBBBWM",".Y.Y..W.............WM.......WM","......W.............WM.......WM","......W.............WM.......WM","......WMMMMMBBMMMMMMWM...Y...WM","......WWWWYWWGWWYWWWYM......WYM","......W.F..........W.M......WMM","......W.F..........W.M......WM",".Y....W.F..........W.M......WM","......Y.FFFF..FFFFFW.M....F.WM","WWW.....F.YF.......WMMFFFFF.YM","MMMWW...F..F.......WM.FF....WM","..MMWW.FF..F.......WM.......WM","...MMW..Y..FF.Y...WYM.......WM","....MMW.....F.....W.M.Y.....WM",".Y...MW...Y.F.....W.M.......WM",".....MWW...FF.....WMM.......WM","......MWY..F.....WWM........WM",".FFFF.MWW......WYWMFF......YWM","....F.MMWWWWWWWW.MM.FF......WM","....F..MMMMMMMMMMMF..FF...WWYM","....FF............F......WWWWM",".Y...FF....F.Y....FF....YW..WM","......F....F............W...WM","......F....F.....Y......W...WM",".....FFF...F..WWWWWWWWWWW...YM","...Y..WWWW.YWWW.....Y.......GB",".....WW..WWWW...............GB",".....Y.....G................YB","...........G................WM","...........W................WM","...........W................WM","WWWWWWWWWWWWWWWWWWW.........WM"]};
+let bld=new Uint8Array(PN),tool='',shape='free',bd=null,scv=null,lastDesign=null;
+const isRamp=t=>t===WALL||t===YAGURA;
+function canBuild(){return phase==='deploy'&&mapType==='siege'&&siegeDef===0}
+function buildSpent(){let n=0;for(let i=0;i<PN;i++)if(bld[i])n+=COST_OF[bld[i]]||0;return n}
+function baseClear(i,b){return Math.max(Math.abs(i%GW-((b.x/CELL)|0)),Math.abs(((i/GW)|0)-((b.y/CELL)|0)))<=1}
+// 1マスに部品を置く（kind='' は撤去）。予算が足りなければ false
+function setPart(i,kind,left){
+  const t=kind?PARTS[kind].t:0;
+  if(i%GW>=DEPLOY_X/CELL)return 0;
+  if(t&&kind!=='bridge'&&baseClear(i,bases[0]))return 0;
+  const old=bld[i]?COST_OF[bld[i]]:0,c=t?COST_OF[t]:0;
+  if(bld[i]===t)return 0;
+  if(c-old>left)return null;
+  bld[i]=t;return c-old;
+}
+function paintCells(cells,kind){
+  let left=BUILD_MONEY-buildSpent(),short=false;
+  for(const i of cells){const r=setPart(i,kind,left);if(r===null)short=true;else left-=r}
+  if(short)toast('築城の資金が足りない','bad');
+  rebuildStruct();
+}
+function lineCells(a,b){
+  const x0=Math.floor(a.x/CELL),y0=Math.floor(a.y/CELL),x1=Math.floor(b.x/CELL),y1=Math.floor(b.y/CELL),out=[];
+  // 斜めでも角に隙間ができないよう、縦横に1マスずつ進む
+  const dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let x=x0,y=y0,na=0,nb=0;
+  for(let n=0;n<400;n++){
+    if(x>=0&&y>=0&&x<GW&&y<GH)out.push(y*GW+x);
+    if(na===dx&&nb===dy)break;
+    if(nb===dy||na<dx&&(na+0.5)*dy<(nb+0.5)*dx){na++;x+=sx}else{nb++;y+=sy}
+  }
+  return out;
+}
+function rectCells(a,b){
+  const f=v=>Math.floor(v/CELL),x0=clamp(Math.min(f(a.x),f(b.x)),0,GW-1),x1=clamp(Math.max(f(a.x),f(b.x)),0,GW-1),y0=clamp(Math.min(f(a.y),f(b.y)),0,GH-1),y1=clamp(Math.max(f(a.y),f(b.y)),0,GH-1),out=[];
+  for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)if(x===x0||x===x1||y===y0||y===y1)out.push(y*GW+x);
+  return out;
+}
+function shapeCells(){return shape==='rect'?rectCells(bd.a,bd.b):lineCells(bd.a,bd.b)}
+// 置かれた部品から、通れる所・城門・柵・絵を作り直す
+function rebuildStruct(){
+  grid.set(baseGrid);
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  for(let i=0;i<PN;i++)if(bld[i]){grid[i]=bld[i];if(isRamp(bld[i])||bld[i]===GATE){const x=(i%GW)*CELL,y=((i/GW)|0)*CELL;x0=Math.min(x0,x);x1=Math.max(x1,x+CELL);y0=Math.min(y0,y);y1=Math.max(y1,y+CELL)}}
+  castle=x1>0?{x0,x1,y0,y1}:null;
+  makeGates(0);
+  calcNearWall();navVer++;renderStruct();makePlaces();
+  // 足場がなくなった兵は地上へ。部品に重なった部隊は近くへずらす
+  for(const s of squads){
+    if(s.team!==0||s.removed)continue;
+    if(s.onWall&&s.men.some(m=>!isRamp(grid[cellIdx(m.wx,m.wy)])))s.onWall=false;
+  }
+}
+function settleAll(){for(const s of squads)if(s.team===0&&!s.removed&&!s.onWall){const p=freePoint(s.x,s.y,0);s.x=Math.min(p.x,DEPLOY_X-20);s.y=p.y;snapMen(s);settleDeploy(s)}}
+function setBase(x,y){bases[0].x=x;bases[0].y=y;const f=flags[0];if(f){f.hx=f.x=x;f.hy=f.y=y}}
+// 1つ前に戻す（最大50回）
+let undoSt=[];
+function pushUndo(){undoSt.push({bld:bld.slice(),deco:castleDeco.slice(),x:bases[0].x,y:bases[0].y,style:castleStyle});if(undoSt.length>50)undoSt.shift()}
+function undoSame(u){return u.x===bases[0].x&&u.y===bases[0].y&&u.style===castleStyle&&u.bld.every((v,i)=>v===bld[i])}
+function dropNoop(){while(undoSt.length&&undoSame(undoSt[undoSt.length-1]))undoSt.pop()}
+function undoBuild(){
+  if(!canBuild()||bd)return;
+  dropNoop();const u=undoSt.pop();
+  if(u){bld.set(u.bld);castleDeco=u.deco;castleStyle=u.style;setBase(u.x,u.y);rebuildStruct();settleAll()}
+  refreshUI();
+}
+function clearBuild(){pushUndo();bld.fill(0);castleDeco=[];rebuildStruct();settleAll();dropNoop();refreshUI()}
+function loadDraft(style){
+  if(style==='mine'){
+    pushUndo();bld.fill(0);castleDeco=[];castleStyle='ringJ';
+    const K={W:WALL,Y:YAGURA,G:GATE,F:FENCE,M:MOAT,B:ROAD};
+    MY_CASTLE.rows.forEach((r,y)=>{for(let x=0;x<r.length;x++)if(K[r[x]])bld[y*GW+x]=K[r[x]]});
+    setBase((MY_CASTLE.x+0.5)*CELL,(MY_CASTLE.y+0.5)*CELL);
+  }else if(style==='last'){
+    if(!lastDesign)return;
+    pushUndo();
+    bld.set(lastDesign.bld);castleDeco=lastDesign.deco.slice();setBase(lastDesign.x,lastDesign.y);
+  }else{
+    pushUndo();
+    grid.set(baseGrid);gates=[];gateAt.fill(-1);castleDeco=[];
+    buildCastle(style,0,x=>x);
+    for(let i=0;i<PN;i++)bld[i]=grid[i]!==baseGrid[i]?grid[i]:0;
+    const k=KEEP[style];setBase((k[0]+0.5)*CELL,(k[1]+0.5)*CELL);
+    castleStyle=style;
+  }
+  rebuildStruct();settleAll();refreshUI();
+}
+function saveDesign(){lastDesign={bld:bld.slice(),deco:castleDeco.slice(),x:bases[0].x,y:bases[0].y}}
+// ---- 城壁・矢倉の上に兵を置く ----
+const rampCap=i=>grid[i]===YAGURA?30:9;
+function rampOwn(x,y,team){return mapType==='siege'&&siegeDef===team&&x>=0&&y>=0&&x<W&&y<H&&isRamp(grid[cellIdx(x,y)])}
+function rampUse(ex){const u=new Map();for(const s of squads)if(s.onWall&&!s.removed&&s!==ex)for(const m of s.men){const i=cellIdx(m.wx,m.wy);u.set(i,(u.get(i)||0)+1)}return u}
+// 指定した所からつながった城壁で、空いているマスを必要なだけ集める
+function planMount(s,idx){
+  if(s.type==='cav')return null;
+  const use=rampUse(s),q=[idx],seen=new Set(q),out=[];let room=0;
+  for(let h=0;h<q.length&&room<s.men.length;h++){
+    const i=q[h],f=rampCap(i)-(use.get(i)||0);
+    if(f>0){out.push({i,u:use.get(i)||0,f});room+=f}
+    const x=i%GW,y=(i/GW)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,j=b*GW+a;if(a<0||b<0||a>=GW||b>=GH||seen.has(j)||!isRamp(grid[j]))continue;seen.add(j);q.push(j)}
+  }
+  return room>=s.men.length?out:null;
+}
+function mountNow(s,idx,snap){
+  const plan=planMount(s,idx);if(!plan)return false;
+  let k=0,sx=0,sy=0;
+  for(const c of plan)for(let n=0;n<c.f&&k<s.men.length;n++,k++){
+    const j=c.u+n,m=s.men[k],yg=grid[c.i]===YAGURA,cols=yg?6:3,rows=yg?5:3;
+    m.wx=(c.i%GW)*CELL+20+(j%cols-(cols-1)/2)*(yg?6.4:11);m.wy=((c.i/GW)|0)*CELL+20+(Math.floor(j/cols)-(rows-1)/2)*(yg?7:11);
+    m.eng=false;m.foe=null;m.via=null;if(snap){m.x=m.wx;m.y=m.wy}sx+=m.wx;sy+=m.wy;
+  }
+  sx/=s.men.length;sy/=s.men.length;
+  let bi=s.men[0],bd2=1e18;for(const m of s.men){const d=(m.wx-sx)**2+(m.wy-sy)**2;if(d<bd2){bd2=d;bi=m}}
+  s.onWall=true;s.x=bi.wx;s.y=bi.wy;s.dest=null;s.target=null;s.flagRun=false;s.inMelee=false;s.path=null;return true;
+}
+// 城壁の上り下りをする地面：つながった城壁をたどり、(x,y) と行き来できる一番近い所
+function wallFoot(team,idx,x,y){
+  const q=[idx],seen=new Set(q),tried=new Set();let best=null,bl=1e9,found=0,tries=0;
+  for(let h=0;h<q.length&&h<400&&tries<60;h++){
+    const i=q[h],cx=i%GW,cy=(i/GW)|0;
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      const a=cx+dx,b=cy+dy,j=b*GW+a;if(a<0||b<0||a>=GW||b>=GH)continue;
+      if(isRamp(grid[j])){if(!seen.has(j)){seen.add(j);q.push(j)}continue}
+      if(tried.has(j)||blockedIdx(j,team))continue;tried.add(j);tries++;
+      const p={x:(a+0.5)*CELL,y:(b+0.5)*CELL},path=findPath(team,p.x,p.y,x,y);
+      if(path){found++;const len=path.length+h*0.5;if(len<bl){bl=len;best=p}}
+    }
+    if(found>=4)break;
+  }
+  return best;
+}
+// 城壁の指定のマスへ登る命令。配置中はすぐ、戦闘中はふもとまで歩いてから登る
+function orderMount(s,idx){
+  if(s.type==='cav'){if(s.team===0)toast('騎兵は城壁に登れない','bad');return false}
+  const plan=planMount(s,idx);
+  if(!plan){if(s.team===0)toast('城壁の上に空きが足りない（城壁は1マス9人、矢倉は30人）','bad');return false}
+  if(phase!=='battle'||s.onWall)return mountNow(s,idx,phase!=='battle');
+  const best=wallFoot(s.team,idx,s.x,s.y);
+  if(!best)return false;
+  s.dest={x:best.x,y:best.y,f:null,mount:idx};s.target=null;s.flagRun=false;s.restF=null;return true;
+}
+function dismount(s){
+  const D=s.dest,best=wallFoot(s.team,cellIdx(s.x,s.y),D.x,D.y);
+  if(!best){s.dest=null;return}
+  s.onWall=false;s.x=best.x;s.y=best.y;s.path=null;s.navT=0;s.trail=[];s.slotsDirty=true;
+}
+// 矢が城壁・矢倉・閉じた城門にさえぎられるか（上にいる部隊は越えて撃てる）
+function losBlocked(s,t){
+  if(mapType!=='siege'||s.onWall)return false;
+  const d=Math.hypot(t.x-s.x,t.y-s.y),n=Math.ceil(d/18);
+  for(let k=1;k<n;k++){
+    if(t.onWall&&d*(1-k/n)<70)break;
+    const i=cellIdx(s.x+(t.x-s.x)*k/n,s.y+(t.y-s.y)*k/n),g=grid[i];
+    if(isRamp(g)||g===HOUSE||g===GATE&&!gates[gateAt[i]].broken)return true;
+  }
+  return false;
+}
+// ---- 城の絵 ----
+function renderStruct(){
+  if(mapType!=='siege'){scv=null;return}
+  if(!scv||scv.width!==SW){scv=document.createElement('canvas');scv.width=SW;scv.height=H}
+  const g=scv.getContext('2d'),ox=siegeDef===0?0:W-SW,c0=ox/CELL;
+  g.clearRect(0,0,SW,H);
+  const jp=castleStyle!=='west'&&castleStyle!=='star';
+  const at=(x,y)=>x<0||y<0||x>=GW||y>=GH?-1:grid[y*GW+x];
+  for(const o of castleDeco)if(o.k==='floor')drawDeco(g,o,ox);
+  const sides=(x,y,ok,fn)=>{const X=(x-c0)*CELL,Y=y*CELL;if(!ok(at(x,y-1)))fn(X,Y,CELL,6,0);if(!ok(at(x,y+1)))fn(X,Y+CELL-6,CELL,6,1);if(!ok(at(x-1,y)))fn(X,Y,6,CELL,2);if(!ok(at(x+1,y)))fn(X+CELL-6,Y,6,CELL,3)};
+  for(let pass=0;pass<3;pass++)for(let y=0;y<GH;y++)for(let x=c0;x<c0+SW/CELL;x++){
+    const i=y*GW+x,t=grid[i],X=(x-c0)*CELL,Y=y*CELL;
+    if(pass===0){
+      if(t===MOAT){
+        g.fillStyle='#2f5058';g.fillRect(X,Y,CELL,CELL);
+        g.strokeStyle='rgba(190,225,250,.28)';g.lineWidth=1.5;g.beginPath();for(const k of [13,28]){const s=(i*7+k)%9;g.moveTo(X+4+s,Y+k);g.quadraticCurveTo(X+14+s,Y+k-4,X+26+s,Y+k)}g.stroke();
+        sides(x,y,a=>a===MOAT||a===ROAD,(a,b,w,h)=>{g.fillStyle='#5d5443';g.fillRect(a,b,w,h)});
+      }else if(t===ROAD&&(baseGrid[i]!==ROAD||at(x,y-1)===ROAD&&baseGrid[i-GW]!==ROAD&&at(x,y+1)===ROAD&&baseGrid[i+GW]!==ROAD)){
+        g.fillStyle='#8a6a42';g.fillRect(X,Y,CELL,CELL);g.strokeStyle='#4f3a22';g.lineWidth=1.5;g.beginPath();for(let k=4;k<40;k+=8){g.moveTo(X+k,Y);g.lineTo(X+k,Y+CELL)}g.stroke();
+      }else if(isRamp(t)){
+        // 裾の広がった石垣と影
+        g.fillStyle='rgba(0,0,0,.35)';g.fillRect(X+7,Y+9,CELL,CELL);
+        g.fillStyle=jp?'#5f5b54':'#5b554c';g.fillRect(X-4,Y-4,CELL+8,CELL+8);
+      }else if(t===HOUSE){g.fillStyle='#8d8474';g.fillRect(X,Y,CELL,CELL);}
+    }else if(pass===1&&isRamp(t)){
+      // 石垣（または土塁）と、上を歩ける通路
+      g.fillStyle=jp?'#77736b':castleStyle==='star'?'#80724f':'#716a60';g.fillRect(X,Y,CELL,CELL);
+      for(let k=0;k<12;k++){g.fillStyle=(i*5+k*7)%3?'rgba(255,245,225,.07)':'rgba(0,0,0,.13)';g.fillRect(X+(k%3)*14-(k&1)*4,Y+((k/3)|0)*10,12,9)}
+      g.strokeStyle='rgba(30,28,25,.45)';g.lineWidth=1;g.beginPath();for(let k=0;k<4;k++){g.moveTo(X,Y+k*10);g.lineTo(X+CELL,Y+k*10);for(let j=0;j<3;j++){const a=X+(j*14+k*7)%CELL;g.moveTo(a,Y+k*10);g.lineTo(a,Y+k*10+10)}}g.stroke();
+      const ok=a=>isRamp(a)||a===GATE;
+      g.fillStyle=jp?'#b3a68b':castleStyle==='star'?'#a2956c':'#a39b8d';
+      const l=ok(at(x-1,y))?0:7,r=ok(at(x+1,y))?0:7,u=ok(at(x,y-1))?0:7,d=ok(at(x,y+1))?0:7;g.fillRect(X+l,Y+u,CELL-l-r,CELL-u-d);
+      // 塀：外に面した辺。日本の城は白壁・瓦・狭間、それ以外は凹凸の胸壁
+      sides(x,y,ok,(a,b,w,h,s)=>{
+        if(jp){g.fillStyle='#f1ecdf';g.fillRect(a,b,w,h);g.fillStyle='#2c3138';if(s===0)g.fillRect(a,b,w,2.5);else if(s===1)g.fillRect(a,b+h-2.5,w,2.5);else if(s===2)g.fillRect(a,b,2.5,h);else g.fillRect(a+w-2.5,b,2.5,h);
+          for(const k of [9,20,31])if(s<2)g.fillRect(a+k-1,b+2,3,3);else g.fillRect(a+2,b+k-1,3,3)}
+        else{g.fillStyle='#c4bbaa';for(const k of [1,15,29])if(s<2)g.fillRect(a+k,b,9,h);else g.fillRect(a,b+k,w,9)}
+      });
+    }else if(pass===2&&t===YAGURA){
+      // 矢倉：張り出した床と四本柱、屋根の縁。兵が見えるよう中は開けてある
+      g.fillStyle='rgba(0,0,0,.4)';g.fillRect(X-1,Y+1,CELL+8,CELL+8);
+      g.fillStyle=jp?'#f1ecdf':'#8d8577';g.fillRect(X-5,Y-5,CELL+10,CELL+10);
+      g.fillStyle=jp?'#2c3138':'#544d43';g.fillRect(X-5,Y-5,CELL+10,5);g.fillRect(X-5,Y+CELL,CELL+10,5);g.fillRect(X-5,Y-5,5,CELL+10);g.fillRect(X+CELL,Y-5,5,CELL+10);
+      g.beginPath();g.moveTo(X-9,Y-4);g.lineTo(X+CELL/2,Y-16);g.lineTo(X+CELL+9,Y-4);g.closePath();g.fill();
+      g.fillStyle='#8c6a43';g.fillRect(X+1,Y+1,CELL-2,CELL-2);
+      g.strokeStyle='rgba(60,40,20,.5)';g.lineWidth=1;g.beginPath();for(let k=8;k<40;k+=8){g.moveTo(X+k,Y+1);g.lineTo(X+k,Y+CELL-1)}g.stroke();
+      g.fillStyle='#4a3420';for(const [a,b] of [[-3,-3],[37,-3],[-3,37],[37,37]])g.fillRect(X+a,Y+b,6,6);
+    }
+  }
+  // 石や板のざらつき（置いた部品の上だけ）
+  if(grainCv){g.globalCompositeOperation='source-atop';g.globalAlpha=0.9;g.fillStyle=g.createPattern(grainCv,'repeat');g.fillRect(0,0,SW,H);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
+  for(const o of castleDeco)if(o.k!=='floor')drawDeco(g,o,ox);
+}
+function drawBuild(){
+  if(!bd&&!tool)return;
+  const cells=bd&&shape!=='free'&&tool!=='base'?shapeCells():hover?[cellIdx(hover.x,hover.y)]:[];
+  let n=0;
+  for(const i of cells){
+    if(i%GW>=DEPLOY_X/CELL)continue;n++;
+    ctx.fillStyle=tool==='erase'?'rgba(255,90,80,.45)':'rgba(125,255,154,.4)';ctx.fillRect((i%GW)*CELL+2,((i/GW)|0)*CELL+2,CELL-4,CELL-4);
+  }
+}
+// 築城中のポインター操作
+function buildDown(w){
+  if(w.x<0||w.y<0||w.x>=DEPLOY_X||w.y>=H)return;
+  if(tool==='base'){
+    const i=cellIdx(w.x,w.y),x=(i%GW+0.5)*CELL,y=(((i/GW)|0)+0.5)*CELL;
+    for(let j=0;j<PN;j++)if(bld[j]&&bld[j]!==ROAD&&baseClear(j,{x,y})){toast('本陣のまわり1マスには城の部品を置けない','bad');return}
+    pushUndo();setBase(clamp(x,60,DEPLOY_X-60),clamp(y,60,H-60));dropNoop();refreshUI();return;
+  }
+  pushUndo();bd={a:w,b:w};if(shape==='free')paintCells([cellIdx(w.x,w.y)],tool==='erase'?'':tool);
+}
+function buildMove(w){
+  const prev=bd.b;bd.b=w;
+  if(shape==='free')paintCells(lineCells(prev,w),tool==='erase'?'':tool);
+}
+function buildUp(){
+  if(shape!=='free')paintCells(shapeCells(),tool==='erase'?'':tool);
+  bd=null;settleAll();dropNoop();refreshUI();
+}
+
+/* ================= 絵づくり（地形と兵の絵は先に作って使い回す） ================= */
+let nzT=null;
+function initNoise(){const R=mulberry(4711);nzT=new Float32Array(65536);for(let i=0;i<65536;i++)nzT[i]=R()}
+function nz(x,y){
+  const ix=Math.floor(x),iy=Math.floor(y);let a=x-ix,b=y-iy;a=a*a*(3-2*a);b=b*b*(3-2*b);
+  const x0=ix&255,x1=(ix+1)&255,y0=(iy&255)<<8,y1=((iy+1)&255)<<8;
+  return (nzT[y0+x0]*(1-a)+nzT[y0+x1]*a)*(1-b)+(nzT[y1+x0]*(1-a)+nzT[y1+x1]*a)*b;
+}
+let grainCv=null,treeCv=null;
+function makeGrain(){
+  grainCv=document.createElement('canvas');grainCv.width=grainCv.height=256;const g=grainCv.getContext('2d'),im=g.createImageData(256,256),R=mulberry(99);
+  for(let i=0;i<65536;i++){const v=R()<0.5?0:255;im.data[i*4]=im.data[i*4+1]=im.data[i*4+2]=v;im.data[i*4+3]=R()*26}
+  g.putImageData(im,0,0);
+}
+function makeTrees(){
+  treeCv=document.createElement('canvas');treeCv.width=6*80;treeCv.height=80;const g=treeCv.getContext('2d'),R=mulberry(321);
+  for(let k=0;k<6;k++){
+    const cx=k*80+38,cy=36,h=74+R()*34,s=24+R()*12;
+    g.fillStyle='rgba(12,16,6,.42)';g.beginPath();g.ellipse(cx+8,cy+10,27,24,0.6,0,7);g.fill();
+    for(let j=0;j<46;j++){
+      const a=R()*6.283,d=Math.sqrt(R())*23,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d,l=17+(1-d/30)*8+(-(Math.cos(a)+Math.sin(a))*d/23)*6+R()*5;
+      g.fillStyle='hsl('+(h+R()*14)+','+s+'%,'+l+'%)';g.beginPath();g.arc(x,y,3.5+R()*4.5,0,7);g.fill();
+    }
+  }
+}
+function lerp3(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+function paintGround(){
+  if(!nzT){initNoise();makeGrain();makeTrees()}
+  const F=5,TW=W/F,TH=H/F,o=(seed%997)*0.37,sm=document.createElement('canvas');sm.width=TW;sm.height=TH;
+  const sg=sm.getContext('2d'),im=sg.createImageData(TW,TH),D=im.data;
+  const B=(x,y)=>baseGrid[cellIdx(x,y)];
+  const wet=new Uint8Array(PN);for(let i=0;i<PN;i++)if(baseGrid[i]===RIVER)for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const x=i%GW+dx,y=((i/GW)|0)+dy;if(x>=0&&y>=0&&x<GW&&y<GH)wet[y*GW+x]=1}
+  for(let j=0;j<TH;j++)for(let i=0;i<TW;i++){
+    const x=(i+0.5)*F,y=(j+0.5)*F,n1=nz(x/190+o,y/190),n2=nz(x/47,y/47+o),n3=nz(x/9+o,y/9);
+    const jx=x+(nz(x/38+7,y/38)-0.5)*22,jy=y+(nz(x/38,y/38+31)-0.5)*22,t=B(jx,jy);
+    let c=lerp3([80,96,50],[121,120,68],clamp(n1*1.5-0.3,0,1));
+    const bare=n1*0.45+n2*0.55;if(bare>0.62)c=lerp3(c,[127,108,76],clamp((bare-0.62)*5,0,0.8));
+    if(t===FOREST)c=lerp3(c,[50,60,34],0.8);
+    else if(t===HILL)c=lerp3(c,[128,118,82],0.5+n2*0.3);
+    else if(t===ROAD)c=lerp3([150,128,94],[122,102,72],n2*0.6+n3*0.4);
+    else if(t===MOUNT)c=lerp3([84,79,72],[139,131,118],n2*0.6+n3*0.4);
+    else if(t===RIVER)c=lerp3([38,68,78],[62,96,100],n2*0.7+n3*0.3);
+    if(t!==RIVER&&wet[cellIdx(x,y)]&&(B(jx+13,jy)===RIVER||B(jx-13,jy)===RIVER||B(jx,jy+13)===RIVER||B(jx,jy-13)===RIVER))c=lerp3(c,[150,136,102],0.75);
+    const e=elevAt(x,y);let sh=(0.88+e*0.24)*(1-(elevAt(x+20,y)-elevAt(x-20,y)+elevAt(x,y+20)-elevAt(x,y-20))*2.4);
+    if(t===MOUNT||t===HILL){const k=t===MOUNT?1.5:0.4;sh*=1-(nz((x+7)/30,y/30)-nz((x-7)/30,y/30)+nz(x/30,(y+7)/30)-nz(x/30,(y-7)/30))*k}
+    sh=clamp(sh,0.45,1.4)*(0.93+n3*0.14);
+    const k=(j*TW+i)*4;D[k]=clamp(c[0]*sh,0,255);D[k+1]=clamp(c[1]*sh,0,255);D[k+2]=clamp(c[2]*sh,0,255);D[k+3]=255;
+  }
+  sg.putImageData(im,0,0);
+  tcv=document.createElement('canvas');tcv.width=W;tcv.height=H;const g=tcv.getContext('2d');
+  g.imageSmoothingEnabled=true;g.drawImage(sm,0,0,W,H);
+  g.fillStyle=g.createPattern(grainCv,'repeat');g.fillRect(0,0,W,H);
+  const R=mulberry(seed*7+3);
+  // 草むら・小石
+  for(let i=0;i<9000;i++){
+    const x=R()*W,y=R()*H,t=B(x,y);if(t!==PLAIN&&t!==HILL)continue;
+    if(R()<0.85){g.strokeStyle=R()<0.5?'rgba(52,66,30,.45)':'rgba(150,150,92,.35)';g.lineWidth=1;g.beginPath();for(let k=-1;k<2;k++){g.moveTo(x+k*1.6,y);g.lineTo(x+k*2.6,y-3-R()*3)}g.stroke()}
+    else{g.fillStyle='rgba(0,0,0,.25)';g.fillRect(x+1,y+1,3,2);g.fillStyle='rgba(160,152,138,.7)';g.fillRect(x,y,3,2)}
+  }
+  return g;
+}
+// ---- 兵の絵：兵種×向き16方向を1枚にまとめておく ----
+const SP=72,SPW=36,SPR={};
+function paintMan(g,team,type){
+  const C=COL[team],el=(x,y,a,b,f,r)=>{g.fillStyle=f;g.beginPath();g.ellipse(x,y,a,b,r||0,0,7);g.fill()},ln=(x0,y0,x1,y1,w,c)=>{g.strokeStyle=c;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke()};
+  const M=C.flag,DK=C.dark;
+  if(type==='cav'){
+    el(0,1.4,9.5,4.2,'rgba(0,0,0,.35)');
+    ln(-8,0,-11.5,0.6,1.8,'#2a1c12');el(-1,0,8.2,3.5,'#5c3d25');el(-2,-0.8,5.5,1.6,'#76523a');
+    el(7.6,0,3.4,1.8,'#54361f');el(10.4,0,2,1.2,'#432a18');ln(4,0,9,0,1.2,'#24170e');
+    el(-1,0,3.4,3.9,M);el(-2.4,0,1.9,3,DK);ln(-5,3.6,15,3.2,1.1,'#6e5230');ln(13,3.2,16.5,3.1,1.5,'#dfe3e6');
+    el(0.2,0,2.4,2.4,'#83878c');el(-0.2,-0.6,1.2,1,'#c3c7ca');return;
+  }
+  el(0.9,1.1,3.6,4.9,'rgba(0,0,0,.35)');
+  el(1.6,-1.8,1.6,1.1,'#2e2419');el(-1.2,1.8,1.6,1.1,'#2e2419');
+  if(type==='heavy'){
+    el(-2.2,0,2.2,4.2,DK);el(0,0,3.2,5.2,'#6f747a');el(0,0,2.8,4.2,M);el(0,-4,1.7,1.5,'#a9aeb3');el(0,4,1.7,1.5,'#a9aeb3');
+    ln(3.6,-5.6,3.6,-0.2,2,'#4b4f55');ln(3.8,-5,3.8,-0.8,1.1,M);ln(2,4,8.5,3.6,1.4,'#d9dde0');
+    el(0.3,0,2.5,2.5,'#90959a');el(0.1,-0.7,1.2,1,'#d5d9dc');ln(-2.2,0,1.6,0,1.2,M);return;
+  }
+  el(0,0,3.4,4.7,type==='archer'?C.archer:M);el(-1.8,0,1.2,3.2,DK);
+  if(type==='archer'){
+    g.strokeStyle='#4f3620';g.lineWidth=1.2;g.beginPath();g.arc(1,0,5.6,-1.05,1.05);g.stroke();ln(3.8,-4.8,3.8,4.8,0.4,'#e6dfcd');ln(1,0.6,8,0.2,0.6,'#d8c9a5');
+    ln(-3.2,-2.6,-1.4,2,1.8,'#6b4a2b');el(0.2,0,2.5,2.5,'#a98b54');el(0.1,-0.3,1.2,1.2,'#c8aa72');
+  }else if(type==='spear'){
+    ln(-7,3.4,13,2.8,1.1,'#70532f');ln(12,2.8,16,2.7,1.5,'#e2e6e8');el(1.5,3.2,1.2,1.1,'#c79a72');el(2.4,-3.2,1.2,1.1,'#c79a72');
+    el(0.2,0,1.9,1.9,'#6b6258');el(0,-0.4,1,0.8,'#a59b8c');
+  }else{
+    el(2.8,-3.3,2.3,2.8,'#5a4227',0.3);el(2.9,-3.3,1.6,2.1,M,0.3);el(2.9,-3.3,0.6,0.7,'#d8d3c4');
+    ln(2.2,3.6,8.2,3.3,1.2,'#d9dde0');el(1.9,3.6,1.1,1,'#c79a72');el(0.2,0,1.9,1.9,'#7d8186');el(0,-0.5,1,0.8,'#c3c7ca');
+  }
+}
+function sprite(team,type,sel){
+  const key=team+type+(sel?'s':'');if(SPR[key])return SPR[key];
+  const cv=document.createElement('canvas');cv.width=SP*16;cv.height=SP;const g=cv.getContext('2d');
+  for(let k=0;k<16;k++){
+    g.save();g.translate(k*SP+SP/2,SP/2);g.scale(2,2);
+    if(sel){g.strokeStyle='rgba(255,255,255,.95)';g.lineWidth=1.1;g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.arc(0,0,type==='cav'?9:6,0,7);g.fill();g.stroke()}
+    g.rotate(k*Math.PI/8);paintMan(g,team,type);g.restore();
+  }
+  return SPR[key]=cv;
+}
+function drawSquad(s){
+  // 画面の外の部隊は描かない
+  const p=w2s(s.x,s.y),rr2=(Math.max(s.halfW,s.halfD)+s.cohDev*2+(s.onWall?400:90))*cam.z;
+  if(p.x<-rr2||p.y<-rr2||p.x>cssW+rr2||p.y>cssH+rr2)return;
+  if(cam.z<0.75){
+    // 遠くから見るときは小さな点でまとめて描く（軽い）
+    const a=s.type==='cav'?9:7,h=a/2;ctx.fillStyle=s.sel?'#ffffff':COL[s.team].dark;ctx.beginPath();for(const m of s.men)ctx.rect(m.x-h-1,m.y-h-1,a+2,a+2);ctx.fill();
+    ctx.fillStyle=COL[s.team][s.type];ctx.beginPath();for(const m of s.men)ctx.rect(m.x-h,m.y-h,a,a);ctx.fill();return;
+  }
+  const cv=sprite(s.team,s.type,s.sel),sx=(((Math.round(s.f/(Math.PI/8))%16)+16)%16)*SP,h=SPW/2;
+  for(const m of s.men)ctx.drawImage(cv,sx,0,SP,SP,m.x-h,m.y-h,SPW,SPW);
+}
+
+/* ================= 目印の番号（丘1・森2・城門1 など） ================= */
+let places=[],showNames=true;
+function comps(test,min){
+  const seen=new Uint8Array(PN),out=[];
+  for(let i=0;i<PN;i++){
+    if(seen[i]||!test(i))continue;const q=[i];seen[i]=1;
+    for(let h=0;h<q.length;h++){const x=q[h]%GW,y=(q[h]/GW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=x+dx,b=y+dy,j=b*GW+a;if(a>=0&&b>=0&&a<GW&&b<GH&&!seen[j]&&test(j)){seen[j]=1;q.push(j)}}}
+    if(q.length<min)continue;
+    let mx=0,my=0;for(const j of q){mx+=j%GW;my+=(j/GW)|0}mx/=q.length;my/=q.length;
+    let b=q[0],bd2=1e9;for(const j of q){const d=(j%GW-mx)**2+(((j/GW)|0)-my)**2;if(d<bd2){bd2=d;b=j}}
+    out.push({x:(b%GW+0.5)*CELL,y:(((b/GW)|0)+0.5)*CELL});
+  }
+  return out;
+}
+function makePlaces(){
+  places=[];
+  const add=(k,l)=>{l.sort((a,b)=>Math.round(a.x/200)-Math.round(b.x/200)||a.y-b.y);l.forEach((p,i)=>places.push({k,n:i+1,x:p.x,y:p.y,g:p.g}))};
+  add('森',comps(i=>baseGrid[i]===FOREST,6));
+  let hills=comps(i=>baseGrid[i]===HILL,6);
+  if(mapType!=='plain'){
+    const c=[];
+    for(let y=2;y<GH-2;y++)for(let x=2;x<GW-2;x++){const i=y*GW+x;if(baseGrid[i]===MOUNT)continue;const e=elevAt((x+0.5)*CELL,(y+0.5)*CELL);if(e>0.28)c.push({x:(x+0.5)*CELL,y:(y+0.5)*CELL,e})}
+    c.sort((a,b)=>b.e-a.e);hills=[];
+    for(const p of c){if(hills.length>=14)break;
+      if(mapType==='mount'&&Math.abs(p.x-W/2)<400)continue;
+      // 近くで一番高い所だけを丘とする
+      let top=true;for(let a=0;a<8&&top;a++)if(elevAt(clamp(p.x+Math.cos(a*0.785)*70,0,W-1),clamp(p.y+Math.sin(a*0.785)*70,0,H-1))>p.e+0.002)top=false;
+      if(top&&!hills.some(h=>Math.hypot(h.x-p.x,h.y-p.y)<330))hills.push(p)}
+  }
+  add('丘',hills);
+  if(mapType==='mount')add('峠',comps(i=>Math.abs(i%GW-49.5)<1&&baseGrid[i]!==MOUNT,3));
+  if(mapType==='plain'){
+    const c=comps(i=>{if(baseGrid[i]===RIVER||Math.abs(i%GW-49.5)>6)return false;const x=i%GW,y=(i/GW)|0;let up=false,dn=false;for(let k=1;k<6;k++){if(y-k>=0&&baseGrid[(y-k)*GW+x]===RIVER)up=true;if(y+k<GH&&baseGrid[(y+k)*GW+x]===RIVER)dn=true}return up&&dn},3);
+    add('橋',c.filter(p=>Math.abs(p.y-H/2)<=100));add('浅瀬',c.filter(p=>Math.abs(p.y-H/2)>100));
+  }
+  add('城門',gates.filter(g=>!g.fence).map(g=>({x:g.x,y:g.y,g})));
+}
+function placeByName(k,n){if(k==='門')k='城門';return places.find(p=>p.k===k&&p.n===n)||null}
+function drawPlaces(){
+  if(!showNames)return;
+  ctx.font='bold 13px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=3.5;
+  for(const p of places){
+    if(p.g)continue; // 城門は耐久の数字と一緒に出す
+    const q=w2s(p.x,p.y);if(q.x<-40||q.y<-20||q.x>cssW+40||q.y>cssH+20)continue;
+    ctx.strokeStyle='rgba(20,18,12,.75)';ctx.strokeText(p.k+p.n,q.x,q.y);ctx.fillStyle='#f3e6bd';ctx.fillText(p.k+p.n,q.x,q.y);
+  }
+}
+// 番号での呼び方を読む：「歩兵1番隊」「弓兵1と3番隊」「槍兵2〜4番隊」「3番隊」
+const KNUM='一二三四五六七八九';
+function kanjiNum(t){
+  const v=s=>{const i=s.indexOf('十');if(i<0)return KNUM.indexOf(s)+1||0;return (i?KNUM.indexOf(s[0])+1:1)*10+(s[i+1]?KNUM.indexOf(s[i+1])+1:0)};
+  const r=/[一二三四五六七八九十]{1,3}/.source;
+  return t.replace(new RegExp('('+r+')(?=番隊|番目の隊|(?:と|から|~|〜)(?:'+r+')番隊)','g'),m=>v(m)||m)
+    .replace(new RegExp('(丘|森|峠|橋|浅瀬|門)の?('+r+')','g'),(m,a,b)=>a+(v(b)||b))
+    .replace(new RegExp('((?:兵|隊|重装)の?)('+r+')(?=$|[はがをとにへ、])','g'),(m,a,b)=>a+(v(b)||b));
+}
+const PLACE_RE=/(丘|森|峠|橋|浅瀬|城門|門)の?第?(\d+)番?/;
+function unitRefs(t){
+  const out=[];
+  const re=/(重装歩兵|重装|重歩兵|歩兵|槍兵|槍|弓兵|弓隊|弓|騎兵|騎馬)?の?第?((?:\d+(?:番隊|番|隊)?)(?:(?:と|・|、|,|から|~|〜|-)第?\d+(?:番隊|番|隊)?)*)/g;
+  t=t.replace(new RegExp(PLACE_RE.source,'g'),'').replace(/\d+歩(?!兵)/g,'');
+  for(const m of t.matchAll(re)){
+    if(!m[1]&&!/番隊|隊/.test(m[2]))continue;
+    const type=m[1]?[...wordTypes(m[1])][0]:null;let prev=0,range=false;
+    for(const k of m[2].matchAll(/(\d+)|(から|~|〜|-)/g)){
+      if(k[2]){range=true;continue}
+      const n=+k[1];if(range&&prev)for(let q=prev+1;q<Math.min(n,prev+200);q++)out.push({type,no:q});
+      out.push({type,no:n});prev=n;range=false;
+    }
+  }
+  return out;
+}
+function matchRefs(list,refs){return list.filter(s=>refs.some(r=>r.no===s.no&&(!r.type||r.type===s.type)))}
+
+/* ================= 地形生成 ================= */
+function genMap(sd){
+  const R=mulberry(sd);
+  grid=new Uint8Array(GW*GH);elev=new Float32Array(EW*EH);gates=[];gateAt=new Int16Array(GW*GH).fill(-1);
+  castleDeco=[];castle=null;castleStyle='';
+  bases[0].x=200;bases[0].y=H/2;bases[1].x=W-200;bases[1].y=H/2;
+  const half=GW/2,ry=GH/2|0;
+  obst=mapType==='mount'||mapType==='siege';
+  const set=(x,y,t)=>{if(x>=0&&y>=0&&x<GW&&y<GH)grid[y*GW+x]=t};
+  const mirror=()=>{for(let y=0;y<GH;y++)for(let x=0;x<half;x++)grid[y*GW+(GW-1-x)]=grid[y*GW+x]};
+  // 左半分にかたまり状の地形を置く（あとで左右対称にする）
+  function blob(type,n,rmin,rmax,ok){
+    for(let k=0;k<n;k++){
+      const cx=8+R()*(half-14),cy=4+R()*(GH-8),r=rmin+R()*(rmax-rmin);
+      const amps=[];for(let i=0;i<8;i++)amps.push(0.65+R()*0.7);
+      for(let y=0;y<GH;y++)for(let x=3;x<half-2;x++){
+        const dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy);if(d>r*1.4)continue;
+        const th=(Math.atan2(dy,dx)+Math.PI)/(Math.PI*2)*8,i0=Math.floor(th)%8,i1=(i0+1)%8,fr=th-Math.floor(th);
+        if(d<r*(amps[i0]*(1-fr)+amps[i1]*fr)){const idx=y*GW+x;if(grid[idx]!==PLAIN)continue;if(ok&&!ok(x,y))continue;grid[idx]=type}
+      }
+    }
+  }
+  // 標高：なだらかな山（ガウス型のふくらみ）を左右対称に重ねる
+  const bumps=[];
+  const bump=(x,y,rx,ry2,h,both)=>{bumps.push({x,y,rx,ry:ry2,h});if(both!==false)bumps.push({x:W-x,y,rx,ry:ry2,h})};
+  const elevFrom=extra=>{
+    let mx=0;
+    for(let j=0;j<EH;j++)for(let i=0;i<EW;i++){
+      const x=(i+0.5)*EC,y=(j+0.5)*EC;let e=0;
+      for(const b of bumps){const dx=(x-b.x)/b.rx,dy=(y-b.y)/b.ry,q=dx*dx+dy*dy;if(q<9)e+=b.h*Math.exp(-q)}
+      if(extra)e=Math.max(e,extra(x,y));
+      elev[j*EW+i]=e;if(e>mx)mx=e;
+    }
+    if(mx>1)for(let i=0;i<elev.length;i++)elev[i]/=mx;
+  };
+  const cellElev=(x,y)=>elevAt((x+0.5)*CELL,(y+0.5)*CELL);
+  const road=()=>{for(let x=3;x<GW-3;x++){const t=grid[ry*GW+x];if(t===PLAIN||t===FOREST||t===HILL)grid[ry*GW+x]=ROAD}};
+
+  if(mapType==='plain'){
+    blob(HILL,5,3,6.5);blob(FOREST,7,3,6.5);mirror();road();
+    const ph=R()*6.28,fy1=6+Math.floor(R()*14),fy2=38+Math.floor(R()*12);
+    for(let y=0;y<GH;y++){
+      const xc=half+Math.round(Math.sin(y*0.16+ph)*3);
+      for(const x of [xc-1,xc]){
+        const idx=y*GW+x;
+        if(y>=ry-1&&y<=ry+1)grid[idx]=ROAD;
+        else if((y>=fy1&&y<=fy1+3)||(y>=fy2&&y<=fy2+3))grid[idx]=PLAIN;
+        else grid[idx]=RIVER;
+      }
+    }
+  }else if(mapType==='hills'){
+    for(let k=0;k<7;k++){const r=180+R()*360;bump(300+R()*(W/2-450),220+R()*(H-440),r*(0.6+R()*0.9),r*(0.6+R()*0.9),0.45+R()*0.6)}
+    bump(W/2,250+R()*(H-500),250+R()*200,350+R()*300,0.6+R()*0.4,false);
+    elevFrom();
+    blob(FOREST,8,2.5,6,(x,y)=>cellElev(x,y)<0.55);mirror();road();
+  }else if(mapType==='mount'){
+    // 中央の山脈。峠（切れ目）は中央の道と、上下に1つずつ
+    const passes=[{c:ry,hw:2},{c:7+Math.floor(R()*12),hw:2},{c:GH-8-Math.floor(R()*12),hw:2}];
+    const ph=R()*6.28;
+    for(let y=0;y<GH;y++){
+      if(passes.some(p=>Math.abs(y-p.c)<=p.hw))continue;
+      const w=3+Math.round(1.5+1.5*Math.sin(y*0.37+ph));
+      for(let x=half-w;x<half+w;x++)set(x,y,MOUNT);
+    }
+    // 山脈から左右に伸びる尾根と、離れた岩山（谷や袋小路ができる）
+    for(let k=0;k<2;k++){
+      let y=0;for(let tries=0;tries<20;tries++){y=5+Math.floor(R()*(GH-10));if(!passes.some(p=>Math.abs(y-p.c)<=p.hw+3))break}
+      const L=8+Math.floor(R()*9),dir=R()<0.5?-1:1;
+      for(let i=0;i<L;i++){const x=half-4-i,yy=y+Math.round(i/4)*dir;set(x,yy,MOUNT);set(x,yy+1,MOUNT)}
+    }
+    blob(MOUNT,1,2,3.5,(x,y)=>x>8&&x<half-12&&Math.abs(y-ry)>4);
+    mirror();
+    // 山のまわりは標高が高い（ふもと）
+    const dist=new Int16Array(GW*GH).fill(-1),q=[];
+    for(let i=0;i<GW*GH;i++)if(grid[i]===MOUNT){dist[i]=0;q.push(i)}
+    for(let h=0;h<q.length;h++){const i=q[h],x=i%GW,y=(i/GW)|0;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const j=ny*GW+nx;if(dist[j]<0){dist[j]=dist[i]+1;q.push(j)}}}
+    for(let k=0;k<3;k++){const r=200+R()*250;bump(300+R()*(W/2-700),250+R()*(H-500),r,r,0.25+R()*0.2)}
+    elevFrom((x,y)=>{
+      const fx=x/CELL-0.5,fy=y/CELL-0.5,ix=clamp(Math.floor(fx),0,GW-2),iy=clamp(Math.floor(fy),0,GH-2),tx=clamp(fx-ix,0,1),ty=clamp(fy-iy,0,1);
+      const v=i=>{const d=dist[i];return d<0?0:d===0?1:Math.pow(Math.max(0,1-d/11),1.6)*0.8};
+      const i=iy*GW+ix;
+      return (v(i)*(1-tx)+v(i+1)*tx)*(1-ty)+(v(i+GW)*(1-tx)+v(i+GW+1)*tx)*ty;
+    });
+    blob(FOREST,6,2.5,5.5,(x,y)=>cellElev(x,y)<0.6);
+    for(let y=0;y<GH;y++)for(let x=0;x<half;x++){const t=grid[y*GW+x];if(t===FOREST)grid[y*GW+(GW-1-x)]=FOREST}
+    road();
+  }else{
+    // 攻城戦：守る側の陣地に城。毎回4種類のどれか
+    const d=siegeDef,X=x=>d===0?x:GW-1-x;
+    castleStyle=CASTLES[Math.floor(R()*CASTLES.length)];
+    const keep=d===0?[14,30]:KEEP[castleStyle];
+    for(let k=0;k<4;k++){const r=180+R()*250;bump(600+R()*(W/2-900),250+R()*(H-500),r,r,0.3+R()*0.35)}
+    bump((X(keep[0])+0.5)*CELL,(keep[1]+0.5)*CELL,700,760,0.55,false);
+    elevFrom();
+    blob(FOREST,7,2.5,5.5);mirror();
+    for(let y=3;y<GH-3;y++)for(let x=0;x<=40;x++){const i=y*GW+X(x);if(grid[i]===FOREST)grid[i]=PLAIN}
+    road();
+    baseGrid.set(grid);bld.fill(0);
+    if(d===1){buildCastle(castleStyle,d,X);makeGates(1)}else castleStyle='ringJ'; // 自軍が守るときは、何もない所から自分で作る
+    bases[d].x=(X(keep[0])+0.5)*CELL;bases[d].y=(keep[1]+0.5)*CELL;
+  }
+  if(mapType!=='siege')baseGrid.set(grid);
+  calcNearWall();
+  for(let i=0;i<GW*GH;i++)if(grid[i]===MOUNT){const x=i%GW,y=(i/GW)|0;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++)elev[clamp(y*2+dy,0,EH-1)*EW+clamp(x*2+dx,0,EW-1)]=1}
+  navVer++;
+}
+// 山・城壁のすぐ隣は道さがしで少し避ける（峠の真ん中を通るように）
+function calcNearWall(){
+  nearWall=new Uint8Array(GW*GH);
+  for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){
+    let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=GW||ny>=GH)continue;const t=grid[ny*GW+nx];if(t===MOUNT||t===WALL||t===MOAT||t===YAGURA||t===FENCE||t===GATE||t===HOUSE)n=1}
+    nearWall[y*GW+x]=n;
+  }
+}
+function renderTerrain(){
+  const g=paintGround(),R=mulberry(seed*11+5);
+  // 等高線（標高0.1ごと）
+  if(mapType!=='plain'){
+    const LV=[0.1,0.2,0.3,0.4,0.5,0.6,0.7,0.8,0.9];
+    for(const L of LV){
+      g.strokeStyle=L===0.5?'rgba(40,30,15,.22)':'rgba(40,30,15,.12)';g.lineWidth=L===0.5?2:1.2;g.beginPath();
+      for(let j=0;j<EH-1;j++)for(let i=0;i<EW-1;i++){
+        const a=elev[j*EW+i],b=elev[j*EW+i+1],c=elev[(j+1)*EW+i+1],d=elev[(j+1)*EW+i];
+        const idx=(a>L?8:0)|(b>L?4:0)|(c>L?2:0)|(d>L?1:0);if(idx===0||idx===15)continue;
+        const x0=(i+0.5)*EC,y0=(j+0.5)*EC,it=(v1,v2)=>(L-v1)/((v2-v1)||1e-6);
+        const T=[x0+EC*it(a,b),y0],Rt=[x0+EC,y0+EC*it(b,c)],B=[x0+EC*it(d,c),y0+EC],Lf=[x0,y0+EC*it(a,d)];
+        const seg=(p,q)=>{g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])};
+        switch(idx){case 1:case 14:seg(Lf,B);break;case 2:case 13:seg(B,Rt);break;case 3:case 12:seg(Lf,Rt);break;case 4:case 11:seg(T,Rt);break;case 6:case 9:seg(T,B);break;case 7:case 8:seg(Lf,T);break;case 5:seg(Lf,T);seg(B,Rt);break;case 10:seg(T,Rt);seg(Lf,B);break}
+      }
+      g.stroke();
+    }
+  }
+  for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){
+    const t=baseGrid[cy*GW+cx],x=cx*CELL,y=cy*CELL;
+    if(t===FOREST){
+      for(let k=0;k<5;k++){const z=24+R()*18;g.drawImage(treeCv,((R()*6)|0)*80,0,80,80,x+R()*CELL-z/2,y+R()*CELL-z/2,z,z)}
+    }else if(t===MOUNT){
+      for(let k=0;k<3;k++){
+        const px=x+R()*CELL,py=y+R()*CELL,r=4+R()*9;
+        g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(px+3,py+4,r,r*0.75,0,0,7);g.fill();
+        g.fillStyle='#69635a';g.beginPath();for(let q=0;q<7;q++){const a=q*0.9,d=r*(0.75+R()*0.4);g.lineTo(px+Math.cos(a)*d,py+Math.sin(a)*d*0.85)}g.closePath();g.fill();
+        g.fillStyle='rgba(176,168,154,.55)';g.beginPath();g.ellipse(px-r*0.25,py-r*0.25,r*0.5,r*0.32,-0.6,0,7);g.fill();
+      }
+    }else if(t===RIVER){
+      g.strokeStyle='rgba(200,230,255,.25)';g.lineWidth=1.5;
+      for(let k=0;k<2;k++){const yy=y+8+R()*24;g.beginPath();g.moveTo(x+4,yy);g.quadraticCurveTo(x+20,yy-4,x+36,yy);g.stroke()}
+    }else if(t===ROAD){
+      if(mapType==='plain'&&Math.abs(cx-GW/2)<5){
+        g.fillStyle='#7a5a36';g.fillRect(x,y,CELL,CELL);
+        g.strokeStyle='#4f3a22';g.lineWidth=1.5;for(let k=0;k<5;k++){g.beginPath();g.moveTo(x+k*8+2,y);g.lineTo(x+k*8+2,y+CELL);g.stroke()}
+      }else{
+        g.strokeStyle='rgba(70,52,30,.22)';g.lineWidth=2.5;
+        g.beginPath();g.moveTo(x,y+12);g.lineTo(x+CELL,y+12);g.moveTo(x,y+28);g.lineTo(x+CELL,y+28);g.stroke();
+      }
+    }
+  }
+  renderStruct();
+  miniTerr=document.createElement('canvas');miniTerr.width=200;miniTerr.height=120;
+  const mg=miniTerr.getContext('2d');mg.imageSmoothingEnabled=true;mg.drawImage(tcv,0,0,200,120);
+}
+
+
+/* ================= 小隊 ================= */
+let unitNo={};
+const nameOf=s=>s.T.name+s.no+'番隊';
+function makeSquad(team,type,x,y,f,size){
+  const T=UT[type];size=SIZE[size]?size:'S';const N=T.men*SIZE[size].mul;
+  const nk=team+type;unitNo[nk]=(unitNo[nk]||0)+1;
+  const s={id:nid++,no:unitNo[nk],team,type,T,size,form:type==='cav'?'wedge':'line',men:[],max:N,x,y,f,dest:null,target:null,restF:null,
+    fatigue:0,ammo:T.ammo||0,ammoAcc:0,reload:0,deployT:5,momentum:0,chargeT:0,inMelee:false,wasMelee:false,
+    contacts:new Map(),touching:new Set(),sel:false,dmgAcc:0,run:0,auto:true,role:'',ai:{formT:-99},
+    removed:false,slots:null,slotsDirty:true,speedNow:0,cohDev:0,halfW:20,halfD:10,shelledT:-99,firedT:-99,lastSideT:-99,lastSide:''};
+  for(let i=0;i<N;i++)s.men.push({x,y,s,uid:uid++,eng:false,ex:0,ey:0});
+  computeSlots(s);snapMen(s);squads.push(s);return s;
+}
+function computeSlots(s){
+  const n=s.men.length,F=FORM[s.form],sp=F.spacing*(s.T.spaceMul||1),out=[];
+  const gridF=files=>{files=Math.max(1,files);const ranks=Math.ceil(n/files);for(let i=0;i<n;i++){const r=Math.floor(i/files),c=i%files,rc=r===ranks-1?n-r*files:files;out.push({fx:-r*sp,ly:(c-(rc-1)/2)*sp})}};
+  // 大きな部隊（中隊・大隊）は横に伸びすぎないよう列を深くする
+  if(s.form==='line'){if(n>36)gridF(Math.ceil(Math.sqrt(n*3.4)));else{const ranks=n<=8?1:n<=18?2:3;gridF(Math.ceil(n/ranks))}}
+  else if(s.form==='loose'){if(n>36)gridF(Math.ceil(Math.sqrt(n*2.2)));else{const ranks=n<=10?1:2;gridF(Math.ceil(n/ranks))}}
+  else if(s.form==='column')gridF(n>36?Math.ceil(Math.sqrt(n/2.5)):(s.type==='cav'||n<12?3:4));
+  else if(s.form==='square')gridF(Math.ceil(Math.sqrt(n)));
+  else{let i=0,row=0;while(i<n){const rc=Math.min(row*2+1,n-i);for(let j=0;j<rc;j++){out.push({fx:-row*sp*0.9,ly:(j-(rc-1)/2)*sp});i++}row++}}
+  let mx=0;for(const o of out)mx+=o.fx;mx/=n||1;for(const o of out)o.fx-=mx;
+  let minF=0,maxF=0,maxL=0;for(const o of out){minF=Math.min(minF,o.fx);maxF=Math.max(maxF,o.fx);maxL=Math.max(maxL,Math.abs(o.ly))}
+  s.slots=out;s.slotsDirty=false;s.halfW=maxL+sp/2;s.halfD=(maxF-minF)/2+sp/2;
+}
+function slotWorld(s,i){const o=s.slots[i],c=Math.cos(s.f),sn=Math.sin(s.f);return{x:s.x+c*o.fx-sn*o.ly,y:s.y+sn*o.fx+c*o.ly}}
+function snapMen(s){if(s.slotsDirty)computeSlots(s);s.men.forEach((m,i)=>{const p=slotWorld(s,i);if(obst&&grid){const q=slotFix(s,p.x,p.y);m.x=q[0];m.y=q[1]}else{m.x=p.x;m.y=p.y}})}
+const fatMul=s=>1-s.fatigue/250;
+function terrSpd(s,t){let v=TERR[t].spd;if(t===ROAD&&s.form!=='column')v=1.1;if(s.type==='cav'&&t===FOREST)v*=0.75;return v}
+function rangeOf(s){return s.T.range*(s.onWall?(terrAt(s.x,s.y)===YAGURA?1.3:1.15):1)*(terrAt(s.x,s.y)===HILL?1.2:1)*(1+elevAt(s.x,s.y)*0.3)*weather.range}
+function pickGate(s,R){let b=null,bd=R;for(const g of gates){if(g.broken||g.team===s.team)continue;const d=Math.hypot(g.x-s.x,g.y-s.y);if(d<bd&&(!s.T.minRange||d>=s.T.minRange)){bd=d;b=g}}return b}
+// 隊がばらけても大きくは遅くならない（全員がそろうのを待たずに進む）
+function cohesion(s){return s.cohDev<14?1:s.cohDev<28?0.92:0.85}
+function isCarrier(s){return flags.some(f=>f.carrier===s)}
+function alive(t){return squads.filter(s=>!s.removed&&(t===undefined||s.team===t))}
+function enemiesOf(t){return squads.filter(e=>!e.removed&&e.team!==t)}
+function sumMen(list){let n=0;for(const s of list)n+=s.men.length;return n}
+function nearestEnemy(s,R){let b=null,bd=R;for(const e of squads){if(e.removed||e.team===s.team||(e.onWall&&!s.T.range))continue;const d=dist(e,s);if(d<bd){bd=d;b=e}}return b}
+function biggestContact(s){let b=null,bc=-1;for(const e of s.touching){if(e.removed)continue;const c=(s.contacts.get(e)||0)+(e.contacts.get(s)||0);if(c>bc){bc=c;b=e}}return b}
+function pickRanged(s,R){
+  let b=null,bs=1e9;
+  for(const e of squads){
+    if(e.removed||e.team===s.team)continue;const d=dist(e,s);if(d>R||(s.T.minRange&&d<s.T.minRange))continue;
+    if(losBlocked(s,e))continue;
+    let sc=d+(e.onWall?200:0);if([...e.touching].some(o=>o.team===s.team))sc+=400;if(s.T.art)sc-=e.men.length*6;
+    if(sc<bs){bs=sc;b=e}
+  }
+  return b;
+}
+function sideOf(A,B){
+  if(FORM[B.form].noFlank)return 'front';
+  const a=Math.abs(angDiff(B.f,Math.atan2(A.y-B.y,A.x-B.x)));
+  return a>2.2?'rear':a>1.1?'flank':'front';
+}
+
+/* ================= 戦闘 ================= */
+// 近くの兵をすばやく探すためのマス目（24px単位。マスごとに兵を並べ直しておく）
+const HC=24,HGW=Math.ceil(W/HC)+1,HGH=Math.ceil(H/HC)+1,HN=HGW*HGH;
+let hStart=new Int32Array(HN+1),hPos=new Int32Array(HN),hKey=new Int32Array(1024),hItems=[],allMen=[];
+function buildHash(){
+  allMen=[];for(const s of squads){if(s.removed||s.onWall)continue;for(const m of s.men)allMen.push(m)}
+  const n=allMen.length;if(hKey.length<n)hKey=new Int32Array(n*2);
+  hStart.fill(0);
+  for(let i=0;i<n;i++){const m=allMen[i],cx=clamp((m.x/HC)|0,0,HGW-1),cy=clamp((m.y/HC)|0,0,HGH-1),k=cy*HGW+cx;hKey[i]=k;hStart[k+1]++}
+  for(let k=0;k<HN;k++){hStart[k+1]+=hStart[k];hPos[k]=hStart[k]}
+  if(hItems.length<n)hItems=new Array(n*2);
+  for(let i=0;i<n;i++)hItems[hPos[hKey[i]]++]=allMen[i];
+}
+function forNear(x,y,r,fn){
+  const x0=Math.max(0,((x-r)/HC)|0),x1=Math.min(HGW-1,((x+r)/HC)|0),y0=Math.max(0,((y-r)/HC)|0),y1=Math.min(HGH-1,((y+r)/HC)|0);
+  for(let cy=y0;cy<=y1;cy++){const row=cy*HGW;for(let cx=x0;cx<=x1;cx++){const k=row+cx;for(let i=hStart[k],e=hStart[k+1];i<e;i++)fn(hItems[i])}}
+}
+function meleeMods(A,B){
+  let m=fatMul(A);
+  const side=sideOf(A,B);
+  if(side==='rear')m*=2;else if(side==='flank')m*=1.5;
+  const braced=(B.type==='spear'&&side==='front')||B.form==='square';
+  if(A.chargeT>0&&!braced)m*=A.type==='cav'?A.T.charge:(FORM[A.form].charge||1.2);
+  if(B.type==='cav'&&A.T.antiCav)m*=A.T.antiCav;
+  if(A.type==='cav'&&B.form==='square')m*=0.5;
+  const ta=terrAt(A.x,A.y),tb=terrAt(B.x,B.y);
+  if(ta===HILL&&tb!==HILL)m*=1.25;if(tb===RIVER)m*=1.3;if(ta===RIVER)m*=0.7;if(A.type==='cav'&&ta===FOREST)m*=0.6;
+  if(A.form==='column')m*=0.8;
+  m*=1+clamp((elevAt(A.x,A.y)-elevAt(B.x,B.y))*0.9,-0.3,0.35); // 高い所から攻めると有利
+  m*=FORM[B.form].mdef/B.T.def;
+  return[m,side];
+}
+function nearestIdx(s,x,y){let b=0,bd=1e18;for(let i=0;i<s.men.length;i++){const m=s.men[i],d=(m.x-x)**2+(m.y-y)**2;if(d<bd){bd=d;b=i}}return b}
+function killMan(s,idx){
+  if(s.removed||idx<0||idx>=s.men.length)return;
+  const m=s.men[idx];s.men.splice(idx,1);m.dead=true;
+  corpses.push({x:m.x,y:m.y,c:s.team});if(corpses.length>1400)corpses.shift();
+  s.slotsDirty=true;stats.lost[s.team]++;
+  if(Math.random()<0.5)parts.push({x:m.x,y:m.y,vx:rand(-20,20),vy:rand(-20,20),life:0.4,max:0.4,c:'#a33',s:2});
+  if(!s.men.length)removeSquad(s);
+}
+function removeSquad(s){
+  if(s.removed)return;s.removed=true;s.sel=false;
+  const nm=nameOf(s)+'（'+SIZE[s.size].name+'）';
+  toast(s.team===0?'自軍の'+nm+'が全滅した':'敵の'+nm+'を全滅させた！',s.team===0?'bad':'good');
+}
+function melee(dt){
+  for(const s of squads){s.contacts.clear();s.touching.clear()}
+  const live=squads.filter(s=>!s.removed&&!s.onWall);
+  for(const A of squads){
+    if(A.removed)continue;if(A.onWall){for(const m of A.men)m.eng=false;continue}const reach=A.T.reach+3,r2=reach*reach;
+    // 近くに敵の部隊がまったくいなければ、兵一人ひとりを調べない（計算を軽くする）
+    const RA=Math.max(A.halfW,A.halfD)+A.cohDev*2+60;
+    if(!live.some(B=>B.team!==A.team&&Math.abs(B.x-A.x)<RA+Math.max(B.halfW,B.halfD)+B.cohDev*2+reach&&Math.abs(B.y-A.y)<RA+Math.max(B.halfW,B.halfD)+B.cohDev*2+reach)){for(const m of A.men)m.eng=false;continue}
+    for(const m of A.men){
+      m.eng=false;let best=null,bd=r2;
+      forNear(m.x,m.y,reach,o=>{if(o.s.team===A.team||o.s.removed)return;const d=(o.x-m.x)**2+(o.y-m.y)**2;if(d<bd){bd=d;best=o}});
+      if(best){m.eng=true;m.ex=best.x;m.ey=best.y;const B=best.s;A.contacts.set(B,(A.contacts.get(B)||0)+1);A.touching.add(B);B.touching.add(A)}
+    }
+  }
+  for(const A of squads){
+    if(A.removed)continue;
+    A.inMelee=A.touching.size>0;
+    if(A.inMelee&&!A.wasMelee&&A.momentum>0.55){
+      A.chargeT=1.6;
+      for(let i=0;i<12;i++){const m=A.men[(Math.random()*A.men.length)|0];if(m)parts.push({x:m.x,y:m.y,vx:rand(-30,30),vy:rand(-30,30),life:0.8,max:0.8,c:'rgba(200,180,140,.6)',s:5})}
+      if(A.team===0)toast(A.T.name+'部隊、突撃！','info');
+    }
+    A.wasMelee=A.inMelee;
+  }
+  for(const A of squads){
+    if(A.removed||!A.contacts.size)continue;
+    let total=0;for(const c of A.contacts.values())total+=c;
+    const support=Math.min(Math.max(0,A.men.length-total),total)*0.35;
+    for(const [B,cnt] of A.contacts){
+      if(B.removed)continue;
+      const [m,side]=meleeMods(A,B);
+      B.dmgAcc+=(cnt+support*cnt/total)*A.T.melee*0.4*m*dt;
+      if(side!=='front'){B.lastSide=side;B.lastSideT=time}
+      while(B.dmgAcc>=B.T.hp&&!B.removed){B.dmgAcc-=B.T.hp;killMan(B,nearestIdx(B,A.x,A.y))}
+    }
+  }
+}
+function rangedTaken(B){return(B.onWall?0.3:1)*(terrAt(B.x,B.y)===FOREST?0.5:1)*(B.T.arrowRes||1)*FORM[B.form].rdef}
+function applyRanged(B,dmg){
+  if(B.removed)return;B.dmgAcc+=dmg;
+  while(B.dmgAcc>=B.T.hp&&!B.removed){B.dmgAcc-=B.T.hp;killMan(B,(Math.random()*B.men.length)|0)}
+}
+function tryFire(s,tgt,ang){
+  const T=s.T;
+  if(s.reload>0||s.ammo<=0||s.inMelee||!s.men.length)return;
+  if(Math.abs(angDiff(s.f,ang))>0.6)return;
+  if(T.art&&s.deployT<2)return;
+  s.ammo--;s.firedT=time;
+  s.reload=T.reload*(T.art?weather.artReload:1)*(1+s.fatigue/200);
+  const d=dist(s,tgt);
+  if(T.art){
+    // 砲の数（10人で1門）だけ砲弾を撃つ
+    const sc=20+d*0.07*(weather.key==='rain'?1.4:1),guns=Math.max(1,Math.round(s.men.length/10));
+    for(let k=0;k<guns;k++){const a=Math.random()*6.283,r=Math.random()*sc;shells.push({x0:s.x,y0:s.y,x1:tgt.x+Math.cos(a)*r,y1:tgt.y+Math.sin(a)*r,t:-k*0.15,T:1+d/700})}
+    for(let i=0;i<6;i++)parts.push({x:s.x+Math.cos(s.f)*14,y:s.y+Math.sin(s.f)*14,vx:rand(-15,15)+Math.cos(s.f)*30,vy:rand(-15,15)+Math.sin(s.f)*30,life:1.2,max:1.2,c:'rgba(220,220,220,.5)',s:7});
+  }else{
+    const fl=0.5+d/520;
+    const dmg=s.men.length*T.shot*fatMul(s)*(terrAt(s.x,s.y)===HILL?1.2:1)*weather.rdmg*(1+clamp(elevAt(s.x,s.y)-elevAt(tgt.x,tgt.y),0,0.5)*0.6);
+    volleys.push({t:fl,target:tgt,dmg,team:s.team});
+    const k=Math.min(12,s.men.length);
+    for(let i=0;i<k;i++){const a=s.men[(Math.random()*s.men.length)|0],b=tgt.men.length?tgt.men[(Math.random()*tgt.men.length)|0]:tgt;arrows.push({x0:a.x,y0:a.y,x1:b.x+rand(-8,8),y1:b.y+rand(-8,8),t:0,T:fl*rand(0.9,1.1)})}
+  }
+}
+function landVolley(v){
+  const B=v.target;if(B.removed)return;
+  let dmg=v.dmg*rangedTaken(B);
+  const friends=[...B.touching].filter(o=>o.team===v.team&&!o.removed);
+  if(friends.length){const f=friends[(Math.random()*friends.length)|0];applyRanged(f,v.dmg*0.3*rangedTaken(f));dmg*=0.7}
+  applyRanged(B,dmg);
+}
+function explode(x,y){
+  const r=50,p=0.42*(weather.key==='rain'?0.7:1);
+  for(const s of squads){
+    if(s.removed)continue;if(Math.hypot(s.x-x,s.y-y)>r+Math.max(s.halfW,s.halfD)+30)continue;
+    let hit=false;
+    for(let i=s.men.length-1;i>=0;i--){
+      const m=s.men[i];if(Math.hypot(m.x-x,m.y-y)>=r)continue;hit=true;
+      const pp=p*(terrAt(m.x,m.y)===FOREST?0.6:1)*(s.type==='heavy'?0.75:1);
+      if(Math.random()<pp){killMan(s,i);if(s.removed)break}
+    }
+    if(hit)s.shelledT=time;
+  }
+  for(let i=0;i<18;i++)parts.push({x,y,vx:rand(-90,90),vy:rand(-90,90),life:rand(0.4,1),max:1,c:i<6?'#ffcc55':'rgba(90,80,70,.7)',s:i<6?4:8});
+  craters.push({x,y});if(craters.length>160)craters.shift();
+  for(const g of gates){
+    if(g.broken)continue;
+    if(gateDist(g,x,y)<r+10)damageGate(g,70);
+  }
+}
+// 城門（いくつかのマス）までの距離
+function gateDist(g,x,y){
+  let b=1e9;
+  for(const i of g.cells){const cx=(i%GW)*CELL,cy=((i/GW)|0)*CELL,dx=Math.max(cx-x,0,x-cx-CELL),dy=Math.max(cy-y,0,y-cy-CELL),d=Math.hypot(dx,dy);if(d<b)b=d}
+  return b;
+}
+function damageGate(g,v){
+  if(g.broken)return;g.hp-=v;g.hitT=time;
+  if(g.hp<=0){
+    g.hp=0;g.broken=true;navVer++;
+    for(let i=0;i<14;i++)parts.push({x:rand(g.x0,g.x1),y:rand(g.y0,g.y1),vx:rand(-60,60),vy:rand(-60,60),life:rand(0.6,1.2),max:1.2,c:'rgba(120,90,60,.8)',s:6});
+    if(!g.fence)toast(g.team===0?'自軍の城門が破られた！':'敵の城門を破った！',g.team===0?'bad':'good');
+  }
+}
+// 城門に張り付いた敵兵が門を壊す
+function gateBash(dt){
+  for(const g of gates){
+    if(g.broken)continue;
+    let dmg=0;const cx=g.x,cy=g.y,r=Math.max(g.x1-g.x0,g.y1-g.y0)/2+26;
+    forNear(cx,cy,r,m=>{
+      const s=m.s;if(s.team===g.team||s.removed||s.T.range)return;
+      if(m.x<g.x0-30||m.x>g.x1+30||m.y<g.y0-30||m.y>g.y1+30)return;
+      if(gateDist(g,m.x,m.y)<s.T.reach+4){dmg+=s.T.melee*0.7*fatMul(s)*dt;s.bashT=time}
+    });
+    if(dmg>0)damageGate(g,dmg);
+  }
+}
+
+/* ================= 小隊の行動 ================= */
+function squadUpdate(s,dt){
+  const T=s.T;
+  if(s.chargeT>0)s.chargeT-=dt;if(s.run>0)s.run-=dt;if(s.reload>0)s.reload-=dt;
+  if(s.target&&s.target.removed)s.target=null;
+  if(s.flagRun)flagRunStep(s);
+  const tr=terrAt(s.x,s.y),home=bases[s.team],inBase=Math.hypot(s.x-home.x,s.y-home.y)<BASE_R;
+  let mx=null,my=null,want=null,mul=1,keepFace=false;
+  const ranged=!!T.range;
+  // 自軍は指示した敵だけを狙う。待機中に殴られたら、その場で相手の方を向いて応戦する（追いかけない）
+  const own=s.team===0;
+  if(s.onWall&&s.dest)dismount(s);
+  if(s.onWall&&!ranged)s.target=null;
+  if(s.inMelee&&!s.target&&!s.dest){if(own){const e=biggestContact(s);if(e)want=Math.atan2(e.y-s.y,e.x-s.x)}else s.target=biggestContact(s)}
+  if(!own&&!ranged&&!s.target&&!s.dest&&s.auto){const e=nearestEnemy(s,200);if(e)s.target=e}
+  if(ranged){
+    const R=rangeOf(s);let tgt=null;
+    if(s.target&&!s.dest){
+      const d=dist(s,s.target);
+      if(d>R||losBlocked(s,s.target)){mx=s.target.x;my=s.target.y}
+      else if(!T.minRange||d>=T.minRange)tgt=s.target;
+      else{const a=Math.atan2(s.y-s.target.y,s.x-s.target.x);mx=s.x+Math.cos(a)*60;my=s.y+Math.sin(a)*60;keepFace=true}
+    }else if(!s.dest&&!s.inMelee){tgt=pickRanged(s,R);if(!tgt&&T.art&&gates.length)tgt=pickGate(s,R)}
+    if(s.onWall){mx=null;if(!tgt)tgt=pickRanged(s,R)}
+    if(tgt){want=Math.atan2(tgt.y-s.y,tgt.x-s.x);if(mx===null&&!s.dest)tryFire(s,tgt,want)}
+  }else if(s.target){
+    const t=s.target,d=dist(s,t),c=s.contacts.get(t)||0;
+    want=Math.atan2(t.y-s.y,t.x-s.x);
+    if(c<s.men.length*0.4&&d>6){mx=t.x;my=t.y;if(s.inMelee)mul=own?0.6:0.35}
+  }
+  if(s.dest&&mx===null){
+    const d=Math.hypot(s.dest.x-s.x,s.dest.y-s.y);
+    if(s.dest.mount!=null&&d<30){const mi=s.dest.mount;s.dest=null;mountNow(s,mi,false)}
+    else if(d<4){if(s.dest.f!=null)s.restF=s.dest.f;s.dest=null}
+    else{mx=s.dest.x;my=s.dest.y;if(s.inMelee)mul=own?0.75:0.35;if(d<80){keepFace=true;if(s.dest.f!=null)want=s.dest.f}}
+  }
+  let moved=0;
+  if(mx!==null){
+    const np=navPoint(s,mx,my);
+    const dx=np.x-s.x,dy=np.y-s.y,d=Math.hypot(dx,dy)||1,mvF=Math.atan2(dy,dx);
+    if(!keepFace&&want===null)want=mvF;
+    let v=T.spd*FORM[s.form].spd*terrSpd(s,tr)*weather.spd*fatMul(s)*cohesion(s)*mul;
+    if(s.run>0)v*=1.5;
+    if(isCarrier(s))v*=0.8;
+    if(!keepFace&&Math.abs(angDiff(s.f,mvF))>0.6)v*=0.3;
+    // 上り坂は遅く、下り坂は少し速い
+    const ux=dx/d,uy=dy/d,slope=(elevAt(s.x+ux*30,s.y+uy*30)-elevAt(s.x,s.y))/30;
+    v*=clamp(1-slope*130,0.5,1.15);
+    const st=Math.min(v*dt,d);
+    let nx=clamp(s.x+ux*st,10,W-10),ny=clamp(s.y+uy*st,10,H-10);
+    if(obst&&blocked(nx,ny,s.team)){
+      if(!blocked(nx,s.y,s.team))ny=s.y;else if(!blocked(s.x,ny,s.team))nx=s.x;else{nx=s.x;ny=s.y}
+    }
+    moved=Math.hypot(nx-s.x,ny-s.y);s.x=nx;s.y=ny;
+    if(obst){const tl=s.trail||(s.trail=[]),lt=tl[tl.length-1];if(!lt||Math.hypot(lt.x-s.x,lt.y-s.y)>30){tl.push({x:s.x,y:s.y});if(tl.length>30)tl.shift()}}
+  }
+  if(want===null&&s.restF!=null)want=s.restF;
+  if(want!==null)s.f=turnTo(s.f,want,FORM[s.form].turn*(s.type==='cav'?1.5:1)*dt);
+  s.speedNow=moved/dt;
+  if(s.speedNow>T.spd*0.55)s.momentum=Math.min(1,s.momentum+dt/1.2);else s.momentum=Math.max(0,s.momentum-dt*2);
+  s.deployT=moved>0.05?0:s.deployT+dt;
+  const fm=(T.fatMul||1)*weather.fat;
+  if(s.inMelee)s.fatigue+=2*fm*dt;
+  else if(moved>0.05)s.fatigue+=(s.run>0?4:(s.type==='cav'&&s.speedNow>40?1:0.5))*fm*dt;
+  else s.fatigue-=(inBase?6:2.5)*dt;
+  s.fatigue=clamp(s.fatigue,0,100);
+  if((inBase||s.onWall)&&T.ammo&&s.ammo<T.ammo){s.ammoAcc+=inBase?dt:dt*0.25;if(s.ammoAcc>1){s.ammoAcc=0;s.ammo++}}
+}
+// 旗取り命令：敵の旗へ進み、途中で近くの敵がいれば自動で攻撃してから再び旗へ
+function flagRunStep(s){
+  const ef=flags.find(f=>f.team!==s.team);
+  if(!ef||isCarrier(s)){s.flagRun=false;s.flagTgt=false;return}
+  if(s.target){
+    if(!s.flagTgt)return;
+    if(dist(s,s.target)<=(s.T.range?rangeOf(s)+120:320))return;
+    s.target=null;
+  }
+  const e=nearestEnemy(s,s.T.range?rangeOf(s):220);
+  if(e){s.target=e;s.flagTgt=true;s.dest=null;return}
+  s.flagTgt=false;
+  const d=Math.hypot(ef.x-s.x,ef.y-s.y),k=clamp((d-60)/300,0,1),o=s.flagOff||{x:0,y:0};
+  const fp=freePoint(ef.x+o.x*k,ef.y+o.y*k,s.team),x=fp.x,y=fp.y;
+  if(!s.dest||Math.hypot(s.dest.x-x,s.dest.y-y)>25){s.dest={x,y,f:null};s.restF=null}
+}
+function moveMen(s,dt){
+  if(s.onWall){
+    for(const m of s.men){const dx=m.wx-m.x,dy=m.wy-m.y,d=Math.hypot(dx,dy);if(d>0.3){const st=Math.min(s.T.spd*0.8*dt,d);m.x+=dx/d*st;m.y+=dy/d*st}}
+    s.cohDev=0;return;
+  }
+  if(s.slotsDirty)computeSlots(s);
+  const c=Math.cos(s.f),sn=Math.sin(s.f),base=s.speedNow+s.T.spd*0.8,n=s.men.length;
+  let dev=0;
+  for(let i=0;i<n;i++){
+    const m=s.men[i],o=s.slots[i];
+    let tx=s.x+c*o.fx-sn*o.ly,ty=s.y+sn*o.fx+c*o.ly;
+    // 自分の位置が壁・堀・山の中なら、隊の中心寄りの通れる所へ詰める
+    if(obst){const p=slotFix(s,tx,ty);tx=p[0];ty=p[1]}
+    const dd=Math.hypot(tx-m.x,ty-m.y);dev+=dd;
+    const spd=base*terrSpd(s,terrAt(m.x,m.y));
+    if(m.eng&&!s.dest&&(dd<40||s.inMelee)){
+      const ex=m.ex-m.x,ey=m.ey-m.y,ed=Math.hypot(ex,ey)||1,wd=s.T.reach-3;
+      if(ed>wd){const st=Math.min(spd*0.5*dt,ed-wd);manStep(m,s.team,ex/ed*st,ey/ed*st)}
+      continue;
+    }
+    // 交戦中は一人ひとりが、壁にさえぎられていない一番近い敵兵へ向かう
+    // （移動を命じられている間は寄り道しない。自軍が待機中のときは、すぐそばの敵にだけ応戦）
+    if(!s.T.range&&!s.dest&&(s.inMelee||(s.target&&dist(s,s.target)<s.halfD+s.target.halfD+60))){
+      if(time>=(m.seekT||0)){
+        m.seekT=time+0.6+Math.random()*0.4;m.foe=null;
+        const R=60;let best=null,bd=R*R;
+        forNear(m.x,m.y,R,q=>{if(q.s.team===s.team||q.s.removed)return;const d2=(q.x-m.x)**2+(q.y-m.y)**2;if(d2<bd){bd=d2;best=q}});
+        // 壁の近くにいるときだけ、壁にさえぎられていないか確かめる
+        if(best&&(!obst||(!nearWall[cellIdx(m.x,m.y)]&&!nearWall[cellIdx(best.x,best.y)])||lineClear(m.x,m.y,best.x,best.y,s.team)))m.foe=best;
+      }
+      if(m.foe&&!m.foe.dead&&!m.foe.s.removed){tx=m.foe.x;ty=m.foe.y;m.via=null}
+    }else m.foe=null;
+    // 壁や山の向こうに自分の位置がある兵は、いったん隊の中心や通ってきた道へ回り込む
+    if(obst&&m.via){if(time>m.viaT||Math.hypot(m.via.x-m.x,m.via.y-m.y)<10)m.via=null;else{tx=m.via.x;ty=m.via.y}}
+    const d=Math.hypot(tx-m.x,ty-m.y);
+    if(d>0.3){
+      const st=Math.min(spd*dt,d),ok=manStep(m,s.team,(tx-m.x)/d*st,(ty-m.y)/d*st);
+      if(obst){
+        if(!ok&&d>12){m.stk=(m.stk||0)+dt;if(m.stk>0.4){m.stk=0;m.via=pickVia(s,m);m.viaT=time+2}}
+        else m.stk=0;
+      }
+    }
+  }
+  s.cohDev=n?dev/n:0;
+}
+// 兵1人を動かす。通れない場所なら横すべり。動けなければ false
+function manStep(m,team,dx,dy){
+  if(!obst){m.x+=dx;m.y+=dy;return true}
+  const nx=m.x+dx,ny=m.y+dy;
+  if(blocked(m.x,m.y,team)){m.x=nx;m.y=ny;return true} // 堀や壁の中に入ってしまった兵は自由に動いて抜け出す
+  if(!blocked(nx,ny,team)){m.x=nx;m.y=ny;return true}
+  if(Math.abs(dx)>0.01&&!blocked(nx,m.y,team)){m.x=nx;return Math.abs(dx)>Math.abs(dy)*0.3}
+  if(Math.abs(dy)>0.01&&!blocked(m.x,ny,team)){m.y=ny;return Math.abs(dy)>Math.abs(dx)*0.3}
+  return false;
+}
+function slotFix(s,tx,ty){
+  if(!blocked(tx,ty,s.team))return[tx,ty];
+  for(const t of [0.75,0.5,0.25]){const x=s.x+(tx-s.x)*t,y=s.y+(ty-s.y)*t;if(!blocked(x,y,s.team))return[x,y]}
+  return[s.x,s.y];
+}
+// 配置したとき、兵の位置が堀・城壁・山にかかる数
+function slotBlockedCount(s,x,y){
+  if(s.slotsDirty)computeSlots(s);
+  const c=Math.cos(s.f),sn=Math.sin(s.f);let n=0;
+  for(const o of s.slots)if(blocked(x+c*o.fx-sn*o.ly,y+sn*o.fx+c*o.ly,s.team))n++;
+  return n;
+}
+// 一部の兵が堀などにかかる配置なら、近くのかからない場所へずらす
+function settleDeploy(s){
+  if(!obst||s.removed||s.onWall||slotBlockedCount(s,s.x,s.y)===0)return;
+  const lo=s.team===0?30:W-DEPLOY_X+30,hi=s.team===0?DEPLOY_X-30:W-30;
+  let best=null,bn=1e9;
+  for(let r=40;r<=900&&bn>0;r+=40)for(let k=0;k<16;k++){
+    const a=k*Math.PI/8,x=clamp(s.x+Math.cos(a)*r,lo,hi),y=clamp(s.y+Math.sin(a)*r,30,H-30);
+    if(blocked(x,y,s.team))continue;
+    const n=slotBlockedCount(s,x,y);if(n<bn){bn=n;best={x,y}}if(n===0)break;
+  }
+  if(best){s.x=best.x;s.y=best.y;snapMen(s)}
+}
+function pickVia(s,m){
+  if(lineClear(m.x,m.y,s.x,s.y,s.team))return{x:s.x,y:s.y};
+  const tl=s.trail||[];
+  for(let i=tl.length-1;i>=0;i-=2)if(lineClear(m.x,m.y,tl[i].x,tl[i].y,s.team))return tl[i];
+  return null;
+}
+function separate(){
+  for(const a of allMen){
+    if(a.s.removed)continue;
+    forNear(a.x,a.y,14,b=>{
+      if(b.uid<=a.uid||b.s.removed)return;
+      const min=(a.s.team===b.s.team?6:9)*((a.s.type==='cav'||b.s.type==='cav')?1.4:1);
+      const dx=b.x-a.x,dy=b.y-a.y;if(Math.abs(dx)>min||Math.abs(dy)>min)return;
+      const d=Math.hypot(dx,dy);
+      if(d<min){
+        const ux=d>0?dx/d:Math.random()-0.5,uy=d>0?dy/d:Math.random()-0.5,p=(min-d)/2;
+        if(obst){manStep(a,a.s.team,-ux*p,-uy*p);manStep(b,b.s.team,ux*p,uy*p)}
+        else{a.x-=ux*p;a.y-=uy*p;b.x+=ux*p;b.y+=uy*p}
+      }
+    });
+    a.x=clamp(a.x,2,W-2);a.y=clamp(a.y,2,H-2);
+  }
+}
+
+/* ================= 旗・勝敗 ================= */
+function updateFlags(dt){
+  for(const f of flags){
+    if(f.state==='carried'){
+      const c=f.carrier;
+      if(c.removed){
+        f.state='dropped';f.timer=FLAG_TIMEOUT;f.carrier=null;
+        toast(f.team===0?'敵の運び手を倒した！自軍の旗が落ちた。取り返せ':'運び手がやられ、敵の旗を落とした','info');
+      }else{
+        f.x=c.x;f.y=c.y;
+        const b=bases[c.team];
+        if(Math.hypot(c.x-b.x,c.y-b.y)<BASE_R*0.6){endGame(c.team,'flag');return}
+      }
+      continue;
+    }
+    if(f.state==='dropped'){f.timer-=dt;if(f.timer<=0){f.state='home';f.x=f.hx;f.y=f.hy;toast(f.team===0?'自軍の旗が陣地に戻った':'敵の旗が敵陣に戻った');continue}}
+    let guarded=false;
+    for(const s of squads){
+      if(s.removed||s.onWall||s.team!==f.team||Math.hypot(s.x-f.x,s.y-f.y)>260)continue;
+      for(const m of s.men){
+        const d=Math.hypot(m.x-f.x,m.y-f.y);
+        if(d<80)guarded=true;
+        if(d<20&&f.state==='dropped'){f.state='home';f.x=f.hx;f.y=f.hy;toast(f.team===0?'自軍の旗を取り返した！':'敵に旗を取り返された',f.team===0?'good':'info');break}
+      }
+    }
+    if(guarded)continue;
+    for(const s of squads){
+      if(s.removed||s.team===f.team||isCarrier(s)||Math.hypot(s.x-f.x,s.y-f.y)>220)continue;
+      if(s.men.some(m=>Math.hypot(m.x-f.x,m.y-f.y)<18)){
+        f.state='carried';f.carrier=s;
+        s.flagRun=false;s.flagTgt=false;
+        if(s.team===0){s.dest={x:bases[0].x,y:bases[0].y,f:null};s.target=null;toast('敵の旗を奪った！'+s.T.name+'部隊を自陣へ帰還させろ','good')}
+        else toast('自軍の旗が敵の'+s.T.name+'部隊に奪われた！','bad');
+        break;
+      }
+    }
+  }
+}
+function checkArmies(){
+  if(time<3)return;
+  const cheapest=Math.min(...Object.values(UT).map(t=>t.cost));
+  for(const t of [0,1])if(!alive(t).length&&money[t]<cheapest){endGame(1-t,'wipe');return}
+}
+function endGame(winner,reason){
+  if(phase!=='battle')return;
+  phase='over';
+  const m=Math.floor(time/60),s=Math.floor(time%60);
+  $('overT').textContent=winner===0?'勝利！':'敗北…';
+  $('overT').style.color=winner===0?'var(--ok)':'var(--red)';
+  const why=reason==='flag'?(winner===0?'敵の旗を自陣に持ち帰った。':'自軍の旗を敵陣に持ち去られた。'):(winner===0?'敵軍が全滅した。':'自軍が全滅した。');
+  $('overP').innerHTML=why+'<br>戦闘時間 '+m+'分'+s+'秒／自軍の損害 '+stats.lost[0]+'人／敵軍の損害 '+stats.lost[1]+'人<br><span class="muted">敵将：'+AIP[ai.pers].name+'　天候：'+weather.name+'</span>';
+  $('overO').classList.remove('hidden');
+  refreshUI(true);
+}
+
+/* ================= 敵AI ================= */
+function aiRole(k){
+  const P=AIP[ai.pers],mine=alive(1);
+  if(k==='cav')return 'flank';if(UT[k].range)return 'support';
+  const g=mine.filter(s=>s.role==='guard').length,m=mine.filter(s=>s.role==='main').length;
+  return g<P.guards&&(k==='spear'||k==='heavy'||m>=2)?'guard':'main';
+}
+function aiSpawn(k,x,y,size){
+  const role=aiRole(k),s=makeSquad(1,k,x,y,Math.PI,size);s.role=role;
+  const lr=(ai.lane++*0.618)%1;
+  s.ai.laneY=ai.defend&&castle?(castle.y0+120+lr*Math.max(0,castle.y1-castle.y0-240)):H*0.15+lr*H*0.7;
+  if(role==='flank'){s.ai.flankY=ai.flank++%2?H*0.85:H*0.15;s.ai.state='wait'}
+  if(role==='guard'){const g=alive(1).filter(q=>q.role==='guard').length-1;s.ai.home={x:bases[1].x-150,y:bases[1].y+(g%2?1:-1)*Math.ceil(g/2)*130}}
+  if(obst&&blocked(s.x,s.y,1)){const q=freePoint(s.x,s.y,1);s.x=q.x;s.y=q.y;snapMen(s)}
+  if(phase==='battle')settleDeploy(s);
+  return s;
+}
+function aiPick(){
+  const P=AIP[ai.pers],keys=Object.keys(UT),mine=alive(1);
+  let opts=keys;
+  if(mine.filter(s=>!s.T.range&&s.type!=='cav').length<2)opts=keys.filter(k=>!UT[k].range&&k!=='cav');
+  return weighted(opts,P.w);
+}
+// 買える中で一番大きい規模を、ある程度ばらけさせて選ぶ
+function aiSize(k){
+  const r=Math.random();
+  if(money[1]>=costOf(k,'L')*1.5&&r<0.4)return 'L';
+  if(money[1]>=costOf(k,'M')*1.5&&r<0.75)return 'M';
+  return 'S';
+}
+function aiSetup(){
+  ai.comp=[];
+  const cheapest=Math.min(...Object.keys(UT).map(k=>UT[k].cost));
+  for(let n=0;n<300&&money[1]>=cheapest;n++){
+    let k=aiPick();
+    if(UT[k].cost>money[1]){const ok=Object.keys(UT).filter(q=>UT[q].cost<=money[1]);k=ok[(Math.random()*ok.length)|0]}
+    const sz=aiSize(k);money[1]-=costOf(k,sz);ai.comp.push(k);
+    aiSpawn(k,W-300,H/2,sz);
+  }
+  // 敵の配置エリア（右側4割）に、自軍と同じ「かたまり」の並べ方で布陣する
+  const mine=alive(1),plan=planGroup(mine,{x:W-DEPLOY_X/2,y:H/2},Math.PI);
+  let minX=1e9,maxX=-1e9;for(const p of plan){minX=Math.min(minX,p.x-p.s.halfD);maxX=Math.max(maxX,p.x+p.s.halfD)}
+  const shift=minX<W-DEPLOY_X+20?(W-DEPLOY_X+20-minX):maxX>W-40?(W-40-maxX):0;
+  for(const p of plan){
+    const s=p.s;s.f=Math.PI;s.x=clamp(p.x+shift,W-DEPLOY_X+s.halfD+4,W-s.halfD-20);s.y=clamp(p.y,s.halfW+20,H-s.halfW-20);
+    if(obst&&blocked(s.x,s.y,1)){const q=freePoint(s.x,s.y,1);s.x=q.x;s.y=q.y}
+    snapMen(s);settleDeploy(s);
+  }
+  if(ai.defend)for(const s of mine)if(s.role==='support')aiMount(s);
+}
+// 城を守る敵の弓兵は、正面の城壁・矢倉に登る
+function aiMount(s){
+  if(!castle)return false;
+  const c=[];for(let i=0;i<PN;i++)if(isRamp(grid[i])){const x=(i%GW+0.5)*CELL,y=(((i/GW)|0)+0.5)*CELL;c.push([i,Math.abs(x-castle.x0)+Math.abs(y-s.ai.laneY)*0.6])}
+  c.sort((a,b)=>a[1]-b[1]);
+  for(let k=0;k<c.length&&k<60;k+=6)if(planMount(s,c[k][0]))return orderMount(s,c[k][0]);
+  return false;
+}
+function aiGo(s,x,y,f){
+  x=clamp(x,30,W-30);y=clamp(y,30,H-30);
+  if(obst){const q=freePoint(x,y,1);x=q.x;y=q.y}
+  if(s.dest&&Math.hypot(s.dest.x-x,s.dest.y-y)<40)return;
+  if(!s.dest&&!s.target&&Math.hypot(s.x-x,s.y-y)<25){if(f!=null)s.restF=f;return}
+  s.dest={x,y,f:f==null?null:f};s.target=null;
+}
+function aiAttack(s,e){if(s.target!==e){s.target=e;s.dest=null}}
+function aiForm(s,f){if(s.form!==f&&time-s.ai.formT>6){s.form=f;s.slotsDirty=true;s.ai.formT=time}}
+function bestTarget(s,list,R){
+  let best=null,bs=1e9;
+  for(const e of list){
+    const d=dist(e,s);if(d>R)continue;let sc=d;
+    if(s.type==='spear'&&e.type==='cav')sc-=150;
+    if(s.type==='cav'&&e.T.range)sc-=150;
+    if(e.T.range)sc-=40;
+    if(s.type==='heavy'&&(e.type==='inf'||e.type==='spear'))sc-=40;
+    if([...e.touching].some(o=>o.team===s.team))sc-=60;
+    if(s.type!=='spear'&&e.type==='cav'&&!e.inMelee)sc+=60;
+    if(sc<bs){bs=sc;best=e}
+  }
+  return best;
+}
+function aiThink(){
+  const P=AIP[ai.pers];
+  if(!ai.next)ai.next=aiPick();
+  if(money[1]>=UT[ai.next].cost){const sz=aiSize(ai.next);money[1]-=costOf(ai.next,sz);aiSpawn(ai.next,bases[1].x-60,bases[1].y+rand(-150,150),sz).ai.late=time>1;ai.next=null}
+  const mine=alive(1),seen=enemiesOf(1).filter(e=>!e.onWall),myFlag=flags[1],foeFlag=flags[0];
+  const c={P,seen,myFlag,foeFlag,
+    myCarrier:foeFlag.state==='carried'?foeFlag.carrier:null,
+    foeCarrier:myFlag.state==='carried'?myFlag.carrier:null,
+    threats:seen.filter(e=>dist(e,myFlag)<550),engaged:mine.some(s=>s.inMelee&&s.role==='main')};
+  const mains=mine.filter(s=>s.role==='main'&&!s.ai.recover);
+  // 城を守る側のときは、相手が大きく弱るまで城の中で守る
+  // 待ち構えるのは、相手が自分より多いときだけ（それ以外は攻めに出る）
+  const hold=(ai.defend||time<P.holdUntil)&&sumMen(alive(0))>sumMen(mine)*1.05;
+  if(hold&&ai.defend)ai.frontX=castle?castle.x0+160:W-22*CELL;
+  else if(hold)ai.frontX=Math.max(W/2+200,ai.frontX-40);
+  else{
+    // 主力の7割がそろったら前線を前へ（以前より速く）
+    const ok=mains.filter(s=>s.inMelee||s.target||Math.abs(s.x-ai.frontX)<200).length;
+    if(!mains.length||ok>=mains.length*0.7)ai.frontX=Math.max(foeFlag.hx+120,ai.frontX-65);
+  }
+  if(mapType==='siege'&&!ai.defend&&!ai.plan)assaultPlan();
+  for(const s of mine)if(!s.onWall&&!(s.dest&&s.dest.mount!=null))aiSquad(s,c);
+}
+// 攻城戦で敵が攻める側：作戦を自分で選び、待ちすぎず・戻らずに攻め切る
+function assaultPlan(){
+  const mine=sumMen(alive(1)),foe=sumMen(alive(0)),ratio=mine/Math.max(1,foe);
+  const w=ratio>1.15?{rush:3,mass:1,wave:0.5}:ratio>0.75?{rush:1.5,mass:2,wave:1}:{rush:1,mass:1.5,wave:2};
+  ai.plan=weighted(['rush','mass','wave'],w);
+  ai.gatherX=Math.min(W-DEPLOY_X,(castle?castle.x1:DEPLOY_X)+430);
+  alive(1).sort((a,b)=>a.x-b.x).forEach((s,i)=>s.ai.wave=i%3);
+}
+function assaultGo(s){
+  if(time>70||s.ai.go)return true;
+  let go=true;
+  if(ai.plan==='mass'){const l=alive(1).filter(q=>!q.ai.late),n=l.filter(q=>q.x<ai.gatherX+260).length;go=time>30||n>=l.length*0.75}
+  else if(ai.plan==='wave')go=time>=(s.ai.wave||0)*25;
+  if(go||s.inMelee)s.ai.go=true;
+  return !!s.ai.go;
+}
+function assaultSquad(s,c){
+  const T=s.T,f=c.foeFlag,home=bases[1];
+  if(s===c.myCarrier){aiForm(s,'column');aiGo(s,home.x,home.y);s.run=Math.max(s.run,s.fatigue<90?1.2:0);return}
+  if(c.foeCarrier){if(T.range&&s.ammo>0){s.dest=null;s.target=c.foeCarrier}else aiAttack(s,c.foeCarrier);return}
+  const shoot=T.range&&s.ammo>0;
+  if(!assaultGo(s)){
+    const e=shoot?pickRanged(s,rangeOf(s)):nearestEnemy(s,220);
+    if(e){if(shoot)s.dest=null;else aiAttack(s,e);return}
+    aiGo(s,ai.gatherX+(shoot?150:0)+(s.id%3)*40,H*0.3+((s.id*0.618)%1)*H*0.4,Math.PI);return;
+  }
+  if(shoot){
+    // 弓兵：撃てる相手がいれば撃ち、いなければ前へ
+    if(pickRanged(s,rangeOf(s)*0.95)){s.dest=null;s.target=null;aiForm(s,'loose');return}
+    if(c.myCarrier){aiGo(s,c.myCarrier.x+120,c.myCarrier.y);return}
+    aiGo(s,f.x,f.y);return;
+  }
+  // 近接：すぐそばの相手と戦い、それ以外は旗へまっすぐ（門や柵は壊して進む）
+  const near=c.seen.filter(e=>dist(e,s)<(s.type==='cav'?260:170)+e.halfD&&(lineClear(s.x,s.y,e.x,e.y,1)||s.touching.has(e)));
+  if(near.length){aiForm(s,'line');aiAttack(s,near.sort((a,b)=>dist(a,s)-dist(b,s))[0]);if(s.fatigue<70)s.run=Math.max(s.run,1);return}
+  const guard=dist(s,f)<420?c.seen.filter(e=>dist(e,f)<260):[];
+  if(guard.length){aiForm(s,'line');aiAttack(s,guard.sort((a,b)=>dist(a,s)-dist(b,s))[0]);return}
+  if(c.myCarrier&&dist(s,c.myCarrier)<500){aiGo(s,c.myCarrier.x+((s.id%3)-1)*50,c.myCarrier.y+((s.id%2)?60:-60));return}
+  aiForm(s,'column');aiGo(s,f.x+((s.id%3)-1)*12,f.y+((s.id%5)-2)*8);
+  if(s.fatigue<60&&dist(s,f)<1300)s.run=Math.max(s.run,1);
+}
+function aiSquad(s,c){
+  if(mapType==='siege'&&!ai.defend){assaultSquad(s,c);return}
+  const T=s.T,ranged=!!T.range,home=bases[1];
+  const homeSpot=()=>aiGo(s,home.x-40,home.y+((s.id%5)-2)*70);
+  if(s.ai.recover){
+    if(s.fatigue<40&&(!T.ammo||s.ammo>=T.ammo*0.8))s.ai.recover=false;
+    else{if(!s.inMelee)homeSpot();return}
+  }
+  if(!s.inMelee&&(s.fatigue>85||(T.ammo&&s.ammo===0))){s.ai.recover=true;homeSpot();return}
+  if(s===c.myCarrier){aiForm(s,'column');aiGo(s,home.x,home.y);return}
+  if(c.foeCarrier&&(s.role==='guard'||s.role==='flank'||dist(s,c.foeCarrier)<900)){
+    if(ranged){s.dest=null;s.target=c.foeCarrier}else aiAttack(s,c.foeCarrier);
+    return;
+  }
+  if(c.myFlag.state==='dropped'&&dist(s,c.myFlag)<800&&!ranged){aiGo(s,c.myFlag.x,c.myFlag.y);return}
+  if(!ranged&&c.foeFlag.state!=='carried'&&dist(s,c.foeFlag)<500){
+    if(!c.seen.some(e=>dist(e,c.foeFlag)<220)){aiGo(s,c.foeFlag.x,c.foeFlag.y);return}
+  }
+  if(c.myCarrier&&s.role!=='guard'&&!ranged&&dist(s,c.myCarrier)<700){
+    const e=bestTarget(s,c.seen,200);if(e){aiAttack(s,e);return}
+    aiGo(s,c.myCarrier.x+((s.id%3)-1)*60,c.myCarrier.y+((s.id%2)?80:-80));return;
+  }
+  const cavNear=c.seen.some(e=>e.type==='cav'&&dist(e,s)<260);
+  const infNear=c.seen.some(e=>e.type!=='cav'&&!e.T.range&&dist(e,s)<260);
+  const shelled=time-s.shelledT<8;
+  if(s.role==='guard'){
+    if(c.threats.length){
+      let e=null,bd=1e9;for(const t of c.threats){const d=dist(t,s);if(d<bd){bd=d;e=t}}
+      if(!ranged)aiAttack(s,e);
+      aiForm(s,cavNear&&!infNear&&s.type!=='spear'?'square':'line');return;
+    }
+    aiForm(s,'line');aiGo(s,s.ai.home.x,s.ai.home.y,Math.PI);return;
+  }
+  if(s.role==='main'){
+    const e=bestTarget(s,c.seen,450);
+    aiForm(s,cavNear&&!infNear&&s.type!=='spear'?'square':(shelled&&!infNear&&!cavNear?'loose':'line'));
+    if(e){aiAttack(s,e);return}
+    if(s.target&&!s.inMelee&&Math.abs(s.x-ai.frontX)>900)s.target=null;
+    if(s.target)return;
+    if(Math.abs(s.x-ai.frontX)>350&&!c.seen.some(e=>dist(e,s)<600))aiForm(s,'column');
+    aiGo(s,ai.frontX,s.ai.laneY,Math.PI);return;
+  }
+  if(s.role==='support'){
+    if(ai.defend&&!s.inMelee&&time>(s.ai.mountT||0)){s.ai.mountT=time+8;if(aiMount(s))return}
+    const close=c.seen.find(e=>!e.T.range&&dist(e,s)<180);
+    if(close&&!s.inMelee){aiGo(s,Math.min(W-60,s.x+160),s.y);return}
+    aiForm(s,shelled?'loose':'line');
+    const px=Math.min(W-200,ai.frontX+(T.art?330:180));
+    const inRange=!!pickRanged(s,rangeOf(s));
+    if(inRange)s.dest=null;
+    else if(Math.hypot(s.x-px,s.y-s.ai.laneY)>90)aiGo(s,px,s.ai.laneY,Math.PI);
+    return;
+  }
+  if(s.role==='flank'){
+    aiForm(s,'wedge');
+    if(s.ai.state==='wait'){
+      if(c.engaged||time>c.P.cavGo)s.ai.state='ride';
+      else{aiGo(s,Math.min(W-200,ai.frontX+80),s.ai.flankY,Math.PI);return}
+    }
+    if(s.fatigue>80){s.ai.state='wait';aiGo(s,Math.min(W-200,ai.frontX+150),s.ai.flankY);return}
+    let prey=null,bd=1e9;
+    for(const e of c.seen){if(!(e.T.range||e.inMelee))continue;const d=dist(e,s)+(e.T.range?-200:0);if(d<bd){bd=d;prey=e}}
+    if(prey){
+      if(!prey.T.range&&s.target!==prey){
+        const rx=prey.x-Math.cos(prey.f)*(prey.halfD+100),ry=prey.y-Math.sin(prey.f)*(prey.halfD+100);
+        if(Math.hypot(s.x-rx,s.y-ry)>90){aiGo(s,rx,ry);return}
+      }
+      aiAttack(s,prey);if(dist(s,prey)<260&&s.fatigue<60)s.run=Math.max(s.run,2);return;
+    }
+    const spearNear=c.seen.find(e=>e.type==='spear'&&!e.inMelee&&dist(e,s)<200);
+    if(spearNear){aiGo(s,s.x+150,s.y);return}
+    if(!c.seen.some(e=>dist(e,c.foeFlag)<300)){aiGo(s,c.foeFlag.x,c.foeFlag.y);return}
+    aiGo(s,Math.max(300,ai.frontX-250),s.ai.flankY);
+  }
+}
+
+/* ================= 進行 ================= */
+function newBattle(keepSeed){
+  if(!keepSeed){
+    seed=(Math.random()*1e9)|0;
+    const ks=Object.keys(MAPS);mapType=mapKey==='random'?ks[(Math.random()*ks.length)|0]:mapKey;
+    siegeDef=siegeKey==='def'?0:siegeKey==='atk'?1:Math.random()<0.5?0:1;
+  }
+  squads=[];unitNo={};
+  genMap(seed);makePlaces();renderTerrain();
+  const r=Math.random();weather=r<0.5?WEATHER.clear:r<0.75?WEATHER.rain:WEATHER.fog;
+  volleys=[];arrows=[];shells=[];parts=[];corpses=[];craters=[];
+  nid=1;time=0;money=[START_MONEY,START_MONEY];stats={lost:[0,0]};paused=false;speed=1;
+  if(mapType==='siege')money[1-siegeDef]=Math.round(START_MONEY*1.5);
+  flags=[0,1].map(t=>({team:t,hx:bases[t].x,hy:bases[t].y,x:bases[t].x,y:bases[t].y,state:'home',carrier:null,timer:0}));
+  const pk=Object.keys(AIP);ai={pers:pk[(Math.random()*pk.length)|0],frontX:W-DEPLOY_X+80,comp:[],lane:0,flank:0,next:null,defend:mapType==='siege'&&siegeDef===1};
+  phase='deploy';aiSetup();
+  tool='';bd=null;
+  if(canBuild())loadDraft(keepSeed&&lastDesign?'last':'mine');
+  undoSt=[];
+  for(const id of ['titleO','overO','helpO'])$(id).classList.add('hidden');
+  // 最初は自軍の配置エリアを大きめに映す
+  cam.z=clamp(Math.min(cssW/(DEPLOY_X*1.25),cssH/H),zMin(),3);cam.x=DEPLOY_X*0.6;cam.y=H/2;clampCam();refreshUI(true);
+  let msg='出陣準備：資金'+Math.round(money[0])+'で部隊を雇い、青いエリアに配置して「開戦」（マップ：'+MAPS[mapType].name+'）';
+  if(mapType==='siege')msg+=siegeDef===0?'　自軍が守る側：置いてある城は「築城」で直せる（築城資金'+BUILD_MONEY+'）':'　'+CASTLE_NAME[castleStyle]+'：自軍が城を攻める側（資金1.5倍）';
+  toast(msg,'info');
+  toast('敵将：'+AIP[ai.pers].name+'（'+AIP[ai.pers].desc+'）　天候：'+weather.name,'info');
+}
+function startBattle(){
+  if(!alive(0).length){toast('小隊を1つ以上雇ってください','bad');return}
+  if(canBuild()){
+    if(!findPath(1,bases[1].x,bases[1].y,bases[0].x,bases[0].y)){toast('本陣まで通れる所がありません。城門・柵・橋か、すき間を作ってください（城壁と堀は通れない）','bad');return}
+    saveDesign();
+  }
+  tool='';bd=null;phase='battle';time=0;aiT=0.5;
+  refreshUI(true);toast('開戦！','info');
+}
+function step(dt){
+  time+=dt;
+  if(moneyGrow){money[0]+=INCOME*dt;money[1]+=INCOME*dt}
+  aiT-=dt;if(aiT<=0){aiT=diff.think;aiThink()}
+  buildHash();melee(dt);if(gates.length)gateBash(dt);
+  for(const s of squads)if(!s.removed)squadUpdate(s,dt);
+  for(const s of squads)if(!s.removed)moveMen(s,dt);
+  separate();
+  for(const v of volleys){v.t-=dt;if(v.t<=0){landVolley(v);v.done=true}}
+  volleys=volleys.filter(v=>!v.done);
+  for(const a of arrows)a.t+=dt;arrows=arrows.filter(a=>a.t<a.T);
+  for(const sh of shells){sh.t+=dt;if(sh.t>=sh.T){explode(sh.x1,sh.y1);sh.done=true}}
+  shells=shells.filter(s=>!s.done);
+  squads=squads.filter(s=>!s.removed);
+  updateFlags(dt);
+  if(phase==='battle')checkArmies();
+}
+
+/* ================= カメラ ================= */
+const cvs=$('c'),ctx=cvs.getContext('2d'),wrap=$('wrap'),mini=$('mini'),mctx=mini.getContext('2d');
+let dpr=1,cssW=1,cssH=1;
+function resize(){const r=wrap.getBoundingClientRect();cssW=Math.max(1,r.width);cssH=Math.max(1,r.height);dpr=window.devicePixelRatio||1;cvs.width=Math.round(cssW*dpr);cvs.height=Math.round(cssH*dpr);clampCam()}
+function zMin(){return Math.min(cssW/W,cssH/H)}
+function clampCam(){cam.z=clamp(cam.z,zMin()*0.95,3);const hw=cssW/2/cam.z,hh=cssH/2/cam.z;cam.x=hw*2>=W?W/2:clamp(cam.x,hw,W-hw);cam.y=hh*2>=H?H/2:clamp(cam.y,hh,H-hh)}
+function fitCam(){cam.z=zMin();cam.x=W/2;cam.y=H/2;clampCam()}
+function s2w(sx,sy){return{x:(sx-cssW/2)/cam.z+cam.x,y:(sy-cssH/2)/cam.z+cam.y}}
+function w2s(x,y){return{x:(x-cam.x)*cam.z+cssW/2,y:(y-cam.y)*cam.z+cssH/2}}
+window.addEventListener('resize',resize);
+
+/* ================= 描画 ================= */
+function drawFlag(x,y,team,sc){
+  ctx.save();ctx.translate(x,y);ctx.scale(sc,sc);
+  ctx.strokeStyle='#3a2a1a';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(0,-40);ctx.stroke();
+  ctx.fillStyle=COL[team].flag;ctx.strokeStyle=COL[team].dark;ctx.lineWidth=1.5;
+  ctx.beginPath();ctx.moveTo(1,-40);ctx.lineTo(30,-32);ctx.lineTo(1,-23);ctx.closePath();ctx.fill();ctx.stroke();
+  ctx.restore();
+}
+function planGroup(list,p,face){
+  if(!list.length)return[];
+  let cx=0,cy=0;for(const s of list){cx+=s.x;cy+=s.y}cx/=list.length;cy/=list.length;
+  if(face==null){
+    if(list.length===1){const s=list[0];face=Math.hypot(p.x-s.x,p.y-s.y)>40?Math.atan2(p.y-s.y,p.x-s.x):s.f}
+    else face=Math.hypot(p.x-cx,p.y-cy)>40?Math.atan2(p.y-cy,p.x-cx):list[0].f;
+  }
+  const lx=-Math.sin(face),ly=Math.cos(face),fx=Math.cos(face),fy=Math.sin(face);
+  // かたまりで並べる：前列に近接部隊、後列に弓兵。列数は横長気味の四角
+  const rank=s=>s.T.art?2:s.T.range?1:0;
+  const byRank=list.slice().sort((a,b)=>rank(a)-rank(b)||(b.x*fx+b.y*fy)-(a.x*fx+a.y*fy));
+  // 1列の幅は横長気味の四角になるように決める（戦場の高さ H-80 まで）。大きな部隊と小さな部隊が混ざっても詰めて並べる
+  const wOf=s=>2*s.halfW+14;
+  let area=0,maxW=0;for(const s of list){area+=wOf(s)*(2*s.halfD+22);maxW=Math.max(maxW,wOf(s))}
+  const rowMax=clamp(Math.sqrt(area*1.8),maxW,Math.max(maxW,H-80));
+  const rows=[];
+  for(const r of [0,1,2]){
+    let cur=null,cw=0;
+    for(const s of byRank){if(rank(s)!==r)continue;if(!cur||cw+wOf(s)>rowMax+1){cur=[];rows.push(cur);cw=0}cur.push(s);cw+=wOf(s)}
+  }
+  const depths=rows.map(r=>Math.max(...r.map(s=>2*s.halfD))+22);
+  const totalD=depths.reduce((a,b)=>a+b,0);
+  let back=totalD/2;const out=[];
+  rows.forEach((r,ri)=>{
+    const fo=back-depths[ri]/2;back-=depths[ri];
+    r.sort((a,b)=>(a.x*lx+a.y*ly)-(b.x*lx+b.y*ly));
+    let tw=0;for(const s of r)tw+=wOf(s);
+    let off=-tw/2;
+    for(const s of r){const o=off+wOf(s)/2;off+=wOf(s);out.push({s,x:p.x+lx*o+fx*fo,y:p.y+ly*o+fy*fo,f:face})}
+  });
+  return out;
+}
+// 密集：選んだ部隊を矢印の先の一か所にぎゅっと集める（近接部隊を前、弓兵を後ろに少しずらす）
+function densePlan(list,p,face){
+  if(!list.length)return[];
+  let cx=0,cy=0;for(const s of list){cx+=s.x;cy+=s.y}cx/=list.length;cy/=list.length;
+  if(face==null)face=Math.hypot(p.x-cx,p.y-cy)>40?Math.atan2(p.y-cy,p.x-cx):list[0].f;
+  const fx=Math.cos(face),fy=Math.sin(face);
+  const sorted=list.slice().sort((a,b)=>(a.T.range?1:0)-(b.T.range?1:0)||(b.men.length-a.men.length));
+  return sorted.map((s,k)=>{
+    const r=k?18*Math.sqrt(k):0,a=k*2.39996,back=s.T.range?40:0;
+    return{s,x:p.x+Math.cos(a)*r-fx*back,y:p.y+Math.sin(a)*r-fy*back,f:face};
+  });
+}
+// 戦闘中に2部隊以上を動かすときは密集、それ以外はかたまり（配置中は重ならない並べ方）
+function planFor(list,p,face){return phase==='battle'&&list.length>1?densePlan(list,p,face):planGroup(list,p,face)}
+function drawOutline(x,y,f,hw,hd,color,dash){
+  ctx.save();ctx.translate(x,y);ctx.rotate(f);ctx.strokeStyle=color;ctx.lineWidth=1.8/cam.z;if(dash)ctx.setLineDash([6/cam.z,4/cam.z]);
+  ctx.strokeRect(-hd,-hw,hd*2,hw*2);ctx.beginPath();ctx.moveTo(hd,0);ctx.lineTo(hd+10,0);ctx.stroke();
+  ctx.restore();
+}
+function drawArrow(x0,y0,x1,y1,color,wpx){
+  const dx=x1-x0,dy=y1-y0,len=Math.hypot(dx,dy);if(len<4)return;
+  const z=cam.z,ux=dx/len,uy=dy/len,hl=Math.min(len*0.5,(8+wpx*3)/z),hw=hl*0.6,bx=x1-ux*hl,by=y1-uy*hl;
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=wpx/z;ctx.lineCap='round';
+  ctx.beginPath();ctx.moveTo(x0,y0);ctx.lineTo(bx,by);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(bx-uy*hw,by+ux*hw);ctx.lineTo(bx+uy*hw,by-ux*hw);ctx.closePath();ctx.fill();
+  ctx.lineCap='butt';
+}
+// 柵：杭と横木。隣の柵とつながって見えるように描く
+function drawFence(i,x,y,broken,hit){
+  ctx.strokeStyle=hit?'#c98a4a':'#6b4a28';ctx.lineCap='round';
+  if(broken){ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x+8,y+28);ctx.lineTo(x+20,y+22);ctx.moveTo(x+24,y+32);ctx.lineTo(x+33,y+26);ctx.stroke();ctx.lineCap='butt';return}
+  const ok=j=>{const t=grid[j];return t===FENCE||t===WALL||t===YAGURA||t===GATE},v=ok(i-GW)||ok(i+GW),h=ok(i-1)||ok(i+1)||!v;
+  ctx.lineWidth=3;ctx.beginPath();
+  if(h){ctx.moveTo(x,y+16);ctx.lineTo(x+CELL,y+16);ctx.moveTo(x,y+25);ctx.lineTo(x+CELL,y+25);for(const k of [5,15,25,35]){ctx.moveTo(x+k,y+8);ctx.lineTo(x+k,y+32)}}
+  if(v){ctx.moveTo(x+16,y);ctx.lineTo(x+16,y+CELL);ctx.moveTo(x+25,y);ctx.lineTo(x+25,y+CELL);for(const k of [5,15,25,35]){ctx.moveTo(x+9,y+k);ctx.lineTo(x+32,y+k)}}
+  ctx.stroke();ctx.lineCap='butt';
+}
+function draw(dt){
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#0b0f15';ctx.fillRect(0,0,cssW,cssH);
+  if(!tcv)return;
+  const z=cam.z;
+  ctx.setTransform(dpr*z,0,0,dpr*z,dpr*(cssW/2-cam.x*z),dpr*(cssH/2-cam.y*z));
+  ctx.imageSmoothingEnabled=true;ctx.drawImage(tcv,0,0);
+  if(scv)ctx.drawImage(scv,siegeDef===0?0:W-SW,0);
+  ctx.fillStyle='rgba(45,35,25,.35)';for(const c of craters){ctx.beginPath();ctx.arc(c.x,c.y,15,0,7);ctx.fill()}
+  for(const t of [0,1]){ctx.fillStyle=t===0?'rgba(30,50,90,.55)':'rgba(90,30,30,.55)';ctx.beginPath();for(const c of corpses)if(c.c===t){ctx.moveTo(c.x+2,c.y);ctx.arc(c.x,c.y,2,0,7)}ctx.fill()}
+  if(phase==='deploy'){
+    ctx.fillStyle='rgba(74,144,226,.13)';ctx.fillRect(0,0,DEPLOY_X,H);
+    ctx.fillStyle='rgba(226,90,74,.08)';ctx.fillRect(W-DEPLOY_X,0,DEPLOY_X,H);
+    ctx.lineWidth=3;ctx.setLineDash([16,10]);
+    ctx.strokeStyle='rgba(120,180,255,.8)';ctx.beginPath();ctx.moveTo(DEPLOY_X,0);ctx.lineTo(DEPLOY_X,H);ctx.stroke();
+    ctx.strokeStyle='rgba(255,140,120,.5)';ctx.beginPath();ctx.moveTo(W-DEPLOY_X,0);ctx.lineTo(W-DEPLOY_X,H);ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  for(const g of gates){
+    // 城門はマスごとに描く（斜めの城壁の門にも対応）
+    const hit=time-(g.hitT||-9)<0.15;
+    for(const i of g.cells){
+      const x=(i%GW)*CELL,y=((i/GW)|0)*CELL;
+      if(g.fence){drawFence(i,x,y,g.broken,hit);continue}
+      if(g.broken){
+        ctx.fillStyle='rgba(90,70,50,.6)';ctx.fillRect(x,y,CELL,CELL);
+        ctx.fillStyle='#6d665b';for(let k=0;k<4;k++){const a=((k+i)*0.618)%1,b=((k+i)*0.382)%1;ctx.fillRect(x+a*32,y+b*32,8,6)}
+      }else{
+        ctx.fillStyle=hit?'#a06a3a':'#6b4a2a';ctx.fillRect(x,y,CELL,CELL);
+        ctx.strokeStyle='#3a3a3a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x,y+13);ctx.lineTo(x+CELL,y+13);ctx.moveTo(x,y+27);ctx.lineTo(x+CELL,y+27);ctx.stroke();
+        ctx.strokeStyle=COL[g.team].flag;ctx.lineWidth=2;ctx.strokeRect(x+1,y+1,CELL-2,CELL-2);
+      }
+    }
+  }
+  bases.forEach((b,t)=>{
+    ctx.fillStyle=t===0?'rgba(59,130,214,.18)':'rgba(214,69,59,.18)';ctx.strokeStyle=COL[t].flag;ctx.lineWidth=3;
+    ctx.beginPath();ctx.arc(b.x,b.y,BASE_R,0,7);ctx.fill();ctx.stroke();
+  });
+  for(const f of flags){
+    if(f.state==='carried')continue;
+    drawFlag(f.x,f.y,f.team,1.3);
+    if(f.state==='dropped'){ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y-20,34,-Math.PI/2,-Math.PI/2+Math.PI*2*(f.timer/FLAG_TIMEOUT));ctx.stroke()}
+  }
+  for(const s of squads)if(!s.removed)drawSquad(s);
+  for(const f of flags){if(f.state!=='carried')continue;drawFlag(f.x+6,f.y-6,f.team,1.1);ctx.strokeStyle='#ffe066';ctx.lineWidth=3;ctx.beginPath();ctx.arc(f.x,f.y,Math.max(f.carrier.halfW,f.carrier.halfD)+14,0,7);ctx.stroke()}
+  for(const s of squads){
+    if(s.team!==0||s.removed)continue;
+    if(s.dest){
+      drawArrow(s.x,s.y,s.dest.x,s.dest.y,s.sel?'rgba(125,255,154,.9)':'rgba(125,255,154,.35)',s.sel?3:2);
+      if(s.sel)drawOutline(s.dest.x,s.dest.y,s.dest.f!=null?s.dest.f:Math.atan2(s.dest.y-s.y,s.dest.x-s.x),s.halfW,s.halfD,'rgba(125,255,154,.9)',false);
+    }
+    if(s.target)drawArrow(s.x,s.y,s.target.x,s.target.y,s.sel?'rgba(255,110,90,.9)':'rgba(255,110,90,.35)',s.sel?3:2);
+  }
+  if(ad&&ad.active){
+    const sel=selectedOwn();
+    if(ad.en&&!ad.en.removed){
+      for(const s of sel)drawArrow(s.x,s.y,ad.en.x,ad.en.y,'rgba(255,110,90,.95)',4);
+      drawOutline(ad.en.x,ad.en.y,ad.en.f,ad.en.halfW+4,ad.en.halfD+4,'#ff6e5a',false);
+    }else if(ad.flag){
+      const ef=flags.find(f=>f.team===1);
+      for(const s of sel)drawArrow(s.x,s.y,ef.x,ef.y,'rgba(255,224,102,.95)',4);
+      ctx.strokeStyle='#ffe066';ctx.lineWidth=3/cam.z;ctx.beginPath();ctx.arc(ef.x,ef.y-15,40,0,7);ctx.stroke();
+    }else for(const pl of planFor(sel,{x:ad.x1,y:ad.y1},ad.face)){
+      drawArrow(pl.s.x,pl.s.y,pl.x,pl.y,'rgba(125,255,154,.95)',4);
+      drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
+    }
+  }
+  if(rt){
+    drawArrow(rt.cx,rt.cy,rt.px,rt.py,'rgba(255,224,102,.95)',3);
+    if(phase==='battle')for(const pl of rotPlan(rt.base,rt.ang))drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
+  }
+  if(canBuild()&&tool)drawBuild();
+  if(ad&&!ad.active&&ad.rot){
+    for(const pl of rotPlan(selectedOwn(),ad.rot))drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
+  }
+  ctx.strokeStyle='rgba(245,235,210,.9)';ctx.lineWidth=1.2;ctx.beginPath();
+  for(const a of arrows){
+    const L=Math.hypot(a.x1-a.x0,a.y1-a.y0)*0.15,p=a.t/a.T,p2=Math.min(1,p+0.04);
+    const x=a.x0+(a.x1-a.x0)*p,y=a.y0+(a.y1-a.y0)*p-Math.sin(Math.PI*p)*L;
+    const x2=a.x0+(a.x1-a.x0)*p2,y2=a.y0+(a.y1-a.y0)*p2-Math.sin(Math.PI*p2)*L;
+    const dx=x2-x,dy=y2-y,dl=Math.hypot(dx,dy)||1;ctx.moveTo(x-dx/dl*7,y-dy/dl*7);ctx.lineTo(x,y);
+  }
+  ctx.stroke();
+  for(const sh of shells){
+    if(sh.t<0)continue;
+    const p=sh.t/sh.T,x=sh.x0+(sh.x1-sh.x0)*p,y=sh.y0+(sh.y1-sh.y0)*p,hgt=Math.sin(Math.PI*p)*Math.hypot(sh.x1-sh.x0,sh.y1-sh.y0)*0.3;
+    ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(x,y,4,0,7);ctx.fill();
+    ctx.fillStyle='#1a1a1a';ctx.beginPath();ctx.arc(x,y-hgt,5,0,7);ctx.fill();
+  }
+  for(const p of parts){ctx.globalAlpha=Math.max(0,p.life/p.max);ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.s,0,7);ctx.fill()}
+  ctx.globalAlpha=1;
+  if(ld&&ld.box&&!ld.dragSq){
+    const x=Math.min(ld.x0,ld.x1),y=Math.min(ld.y0,ld.y1),w=Math.abs(ld.x1-ld.x0),h=Math.abs(ld.y1-ld.y0);
+    ctx.fillStyle='rgba(125,255,154,.1)';ctx.strokeStyle='#7dff9a';ctx.lineWidth=1.5/z;ctx.fillRect(x,y,w,h);ctx.strokeRect(x,y,w,h);
+  }
+  if(rd&&Math.hypot(rd.x1-rd.x0,rd.y1-rd.y0)>15){
+    const f=Math.atan2(rd.y1-rd.y0,rd.x1-rd.x0);
+    for(const pl of planFor(selectedOwn(),{x:rd.x0,y:rd.y0},f))drawOutline(pl.x,pl.y,pl.f,pl.s.halfW,pl.s.halfD,'rgba(125,255,154,.9)',true);
+    drawArrow(rd.x0,rd.y0,rd.x1,rd.y1,'#7dff9a',3);
+  }
+  // ---- 画面座標 ----
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  drawPlaces();
+  for(const s of squads)if(!s.removed)drawLabel(s);
+  // 城門の耐久（数字）
+  ctx.font='bold 13px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';ctx.lineJoin='round';
+  for(const g of gates){
+    if(g.broken||g.fence)continue;const p=w2s(g.x,g.y);
+    const pl=showNames?places.find(q=>q.g===g):null,txt=(pl?'城門'+pl.n+' ':'門 ')+Math.ceil(g.hp);
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(8,12,18,.9)';ctx.strokeText(txt,p.x,p.y+5);
+    ctx.fillStyle=g.hp<g.max*0.35?'#ff8a7a':g.team===0?'#9fd0ff':'#ffaaa0';ctx.fillText(txt,p.x,p.y+5);
+  }
+  if(ad&&ad.active){
+    const p=w2s(ad.x1,ad.y1),atk=ad.en&&!ad.en.removed,lab=atk?'攻撃':ad.flag?'旗を取りに行く':'ここへ移動（ホイールで向きを回す）';
+    ctx.font='bold 13px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='left';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText(lab,p.x+16,p.y+22);
+    ctx.fillStyle=atk?'#ffb0a3':'#b8ffc8';ctx.fillText(lab,p.x+16,p.y+22);
+  }
+  if(weather.key==='rain'){
+    ctx.strokeStyle='rgba(180,200,230,.35)';ctx.lineWidth=1;ctx.beginPath();
+    for(const d of drops){if(!paused)d.y+=dt*d.v*1.4;if(d.y>1){d.y-=1;d.x=Math.random()}const x=d.x*cssW,y=d.y*cssH;ctx.moveTo(x,y);ctx.lineTo(x-3,y+12)}
+    ctx.stroke();
+  }else if(weather.key==='fog'){ctx.fillStyle='rgba(210,220,230,.12)';ctx.fillRect(0,0,cssW,cssH)}
+  if(paused&&phase==='battle'){
+    ctx.font='bold 15px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';
+    ctx.lineWidth=4;ctx.strokeStyle='rgba(0,0,0,.8)';ctx.strokeText('一時停止中（命令は出せます）',cssW/2,cssH-16);
+    ctx.fillStyle='#fff';ctx.fillText('一時停止中（命令は出せます）',cssW/2,cssH-16);
+  }
+}
+// 兵種マーク＋人数（背景なし・縁取りのみ）
+function drawLabel(s){
+  const bars=SIZE[s.size].bars,sz=18+bars*3,p=w2s(s.x,s.y-Math.max(s.halfW,s.halfD)-4);
+  if(p.x<-40||p.y<-40||p.x>cssW+40||p.y>cssH+40)return;
+  const ix=p.x-sz-1,iy=p.y-sz-2;
+  // 規模マーク：中隊は縦線1本、大隊は2本（マークの上）
+  if(bars){
+    ctx.lineCap='round';
+    for(const [w,c] of [[5,'rgba(8,12,18,.9)'],[2.4,s.sel?'#ffe066':COL[s.team].icon]]){
+      ctx.lineWidth=w;ctx.strokeStyle=c;ctx.beginPath();
+      for(let b=0;b<bars;b++){const bx=ix+sz/2+(b-(bars-1)/2)*7;ctx.moveTo(bx,iy-9);ctx.lineTo(bx,iy-2)}
+      ctx.stroke();
+    }
+  }
+  ctx.save();ctx.translate(ix,iy);ctx.scale(sz/24,sz/24);
+  ctx.lineCap='round';ctx.lineJoin='round';
+  ctx.strokeStyle=s.sel?'#ffffff':'rgba(8,12,18,.9)';ctx.lineWidth=s.sel?6.5:5.5;ctx.stroke(ICON2D[s.type]);
+  ctx.strokeStyle=s.sel?COL[s.team].flag:COL[s.team].icon;ctx.lineWidth=2.6;ctx.stroke(ICON2D[s.type]);
+  ctx.restore();
+  ctx.font='bold 15px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='left';
+  const txt=String(s.men.length);
+  ctx.lineWidth=4;ctx.lineJoin='round';ctx.strokeStyle='rgba(8,12,18,.9)';ctx.strokeText(txt,p.x+2,p.y-5);
+  ctx.fillStyle=s.sel?'#ffe066':'#ffffff';ctx.fillText(txt,p.x+2,p.y-5);
+  // 部隊の番号（マークの左下の丸）
+  {const bx=ix-5,by=iy+sz-2,w=s.no>9?8.5:7;ctx.fillStyle=s.sel?'#ffe066':COL[s.team].dark;ctx.strokeStyle=s.sel?'#3a2f10':COL[s.team].icon;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(bx,by,w,0,7);ctx.fill();ctx.stroke();
+  ctx.font='bold 10px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='center';ctx.fillStyle=s.sel?'#2a2208':'#ffffff';ctx.fillText(String(s.no),bx,by+3.5);ctx.font='bold 15px "Yu Gothic UI",Meiryo,sans-serif';ctx.textAlign='left'}
+  if(s.inMelee){ctx.fillStyle='#ffb347';ctx.beginPath();ctx.arc(p.x+ctx.measureText(txt).width+8,p.y-10,3.5,0,7);ctx.fill()}
+}
+function drawMini(){
+  if(!miniTerr)return;
+  mctx.setTransform(1,0,0,1,0,0);mctx.drawImage(miniTerr,0,0);
+  if(scv)mctx.drawImage(scv,(siegeDef===0?0:W-SW)*200/W,0,SW*200/W,120);
+  const sx=200/W,sy=120/H;
+  for(const s of squads){if(s.removed)continue;mctx.fillStyle=s.team===0?(s.sel?'#ffffff':'#5aa8ff'):'#ff5a4f';mctx.fillRect(s.x*sx-2.5,s.y*sy-2.5,5,5)}
+  for(const f of flags){mctx.fillStyle=f.team===0?'#9fd0ff':'#ffb0a8';mctx.fillRect(f.x*sx-2,f.y*sy-6,2,7);mctx.fillRect(f.x*sx,f.y*sy-6,4,3)}
+  const hw=cssW/2/cam.z,hh=cssH/2/cam.z;
+  mctx.strokeStyle='#fff';mctx.lineWidth=1;mctx.strokeRect((cam.x-hw)*sx,(cam.y-hh)*sy,hw*2*sx,hh*2*sy);
+}
+
+/* ================= 命令 ================= */
+function selectedOwn(){return squads.filter(s=>s.sel&&s.team===0&&!s.removed)}
+function clearSel(){squads.forEach(s=>s.sel=false)}
+function issueMove(list,p,face){
+  if(!list.length)return;
+  // 自分の城壁・矢倉の上を指したら、そこへ登る
+  if(rampOwn(p.x,p.y,0)){const i=cellIdx(p.x,p.y);for(const s of list)orderMount(s,i);return}
+  if(phase==='deploy')for(const s of list)s.onWall=false;
+  const plan=planFor(list,p,face);
+  if(phase==='deploy'){for(const pl of plan)placeDeploy(pl.s,pl.x,pl.y,pl.f);for(const pl of plan)settleDeploy(pl.s);return}
+  for(const pl of plan){const q=freePoint(pl.x,pl.y,0);pl.s.dest={x:q.x,y:q.y,f:pl.f};pl.s.target=null;pl.s.restF=null;pl.s.flagRun=false}
+}
+function orderAttack(list,e){
+  let bad=0;
+  for(const s of list){if((e.onWall||s.onWall)&&!s.T.range){bad++;continue}s.target=e;s.dest=null;s.flagRun=false}
+  if(bad)toast(e.onWall?'城壁の上の敵には、弓兵しか攻撃できない':'城壁の上の近接部隊は、降りないと攻撃できない','bad');
+}
+const listArg=L=>Array.isArray(L)?L:selectedOwn();
+function cmdFlag(L){
+  if(phase!=='battle'&&phase!=='deploy')return;
+  const list=listArg(L);if(!list.length)return;
+  const ef=flags.find(f=>f.team===1);if(!ef)return;
+  for(const pl of planGroup(list,{x:ef.x,y:ef.y},null)){
+    const s=pl.s;if(isCarrier(s))continue;
+    s.flagRun=true;s.flagTgt=false;s.flagOff={x:pl.x-ef.x,y:pl.y-ef.y};
+    if(phase==='battle'){s.target=null;s.dest=null;s.restF=null}
+  }
+  toast(phase==='deploy'?'開戦したら敵の旗を取りに行く（途中の敵は自動で攻撃）':list.length+'部隊が敵の旗へ向かう（途中の敵は自動で攻撃）','good');
+  refreshUI();
+}
+function nearEnemyFlag(w){const f=flags.find(f=>f.team===1);return f&&Math.hypot(w.x-f.x,w.y-f.y+15)<45/Math.min(1,cam.z)}
+function placeDeploy(s,x,y,f){
+  if(s.onWall)return;
+  if(f!=null)s.f=f;
+  const c=Math.abs(Math.cos(s.f)),sn=Math.abs(Math.sin(s.f)),ex=c*s.halfD+sn*s.halfW,ey=sn*s.halfD+c*s.halfW;
+  s.x=clamp(x,20+ex,DEPLOY_X-ex-4);s.y=clamp(y,20+ey,H-20-ey);
+  if(obst&&blocked(s.x,s.y,s.team)){const p=freePoint(s.x,s.y,s.team);s.x=clamp(p.x,20,DEPLOY_X-20);s.y=p.y}
+  snapMen(s);
+}
+function setFormation(f,L){
+  const list=listArg(L);if(!list.length)return;
+  for(const s of list){s.form=f;s.slotsDirty=true;if(phase==='deploy')placeDeploy(s,s.x,s.y,null)}
+  refreshUI();
+}
+function cmdStop(L){for(const s of listArg(L)){s.dest=null;s.target=null;s.run=0;s.restF=s.f;s.flagRun=false}refreshUI()}
+function cmdCharge(L){
+  if(phase!=='battle')return;
+  let n=0;
+  for(const s of listArg(L)){
+    if(s.T.range||s.onWall)continue;
+    if(s.fatigue>85){toast(s.T.name+'部隊は疲れすぎて突撃できない','bad');continue}
+    s.run=6;n++;
+    if(!s.target&&!s.dest){const e=nearestEnemy(s,450);if(e)s.target=e}
+  }
+  if(n)toast(n+'部隊が駆け足（6秒間 速度1.5倍・疲れやすい）');
+}
+function cmdRetreat(L){
+  if(phase!=='battle')return;
+  const list=listArg(L);
+  list.forEach((s,i)=>{s.target=null;s.flagRun=false;s.dest={x:bases[0].x+40+(i%3)*30,y:bases[0].y+(i-(list.length-1)/2)*45,f:0};s.restF=null});
+  if(list.length)toast('本陣へ退却。本陣では疲労が回復し、矢を補給する');
+}
+function selectAll(){squads.forEach(s=>s.sel=s.team===0&&!s.removed);refreshUI()}
+function buySquad(type){
+  if(phase!=='deploy'&&phase!=='battle')return;
+  const T=UT[type],cost=costOf(type,buySize);
+  if(money[0]<cost){toast('資金が足りない','bad');return}
+  money[0]-=cost;
+  const s=makeSquad(0,type,bases[0].x+140,H/2,0,buySize);
+  if(phase==='deploy'){
+    // 配置エリアの前（川側）から順に、他の部隊と重ならない場所を探す
+    const others=alive(0).filter(o=>o!==s);let spot=null;
+    const free=(x,y)=>!others.some(o=>Math.abs(o.x-x)<o.halfD+s.halfD+12&&Math.abs(o.y-y)<o.halfW+s.halfW+12)
+      &&(!obst||![[0,0],[1,1],[1,-1],[-1,1],[-1,-1]].some(([a,b])=>blocked(x+a*s.halfD,y+b*s.halfW,0)));
+    for(let x=DEPLOY_X-s.halfD-30;x>40+s.halfD&&!spot;x-=40){
+      for(let k=0;k<40;k++){const y=H/2+(k%2?1:-1)*Math.ceil(k/2)*30;if(y<40+s.halfW||y>H-40-s.halfW)continue;if(free(x,y)){spot={x,y};break}}
+    }
+    if(!spot)spot={x:rand(100,DEPLOY_X-100),y:rand(150,H-150)};
+    placeDeploy(s,spot.x,spot.y,0);settleDeploy(s);clearSel();s.sel=true;
+  }else{
+    const q=freePoint(bases[0].x+140,bases[0].y+rand(-150,150),0);s.x=q.x;s.y=q.y;snapMen(s);settleDeploy(s);
+    toast(T.name+SIZE[buySize].name+'が本陣に到着','good');
+  }
+  refreshUI();
+}
+function dismissSel(){
+  if(phase!=='deploy')return;
+  for(const s of selectedOwn()){money[0]+=costOf(s.type,s.size);s.removed=true}
+  squads=squads.filter(s=>!s.removed);refreshUI();
+}
+function hitSquad(w,team){
+  let best=null,bd=1e9;
+  for(const s of squads){
+    if(s.removed||s.team!==team)continue;
+    if(s.onWall){for(const m of s.men){const d=Math.hypot(m.x-w.x,m.y-w.y);if(d<9+6/cam.z&&d<bd){bd=d;best=s}}continue}
+    const dx=w.x-s.x,dy=w.y-s.y,c=Math.cos(s.f),sn=Math.sin(s.f),fx=dx*c+dy*sn,ly=-dx*sn+dy*c,pad=10/cam.z;
+    if(Math.abs(fx)<s.halfD+pad&&Math.abs(ly)<s.halfW+pad){const d=Math.hypot(dx,dy);if(d<bd){bd=d;best=s}}
+  }
+  return best;
+}
+
+/* ================= 入力 ================= */
+const ptrs=new Map();let gest=null,ld=null,rd=null,md=null,ad=null,rt=null,lastDown=null;
+function local(e){const r=cvs.getBoundingClientRect();return{sx:e.clientX-r.left,sy:e.clientY-r.top}}
+cvs.addEventListener('contextmenu',e=>e.preventDefault());
+cvs.addEventListener('pointerdown',e=>{
+  try{cvs.setPointerCapture(e.pointerId)}catch(_){}
+  const {sx,sy}=local(e);ptrs.set(e.pointerId,{sx,sy});
+  if(ptrs.size===2){ld=null;rd=null;ad=null;rt=null;bd=null;zoomT=null;const [a,b]=[...ptrs.values()];gest={d:Math.max(10,Math.hypot(a.sx-b.sx,a.sy-b.sy)),mx:(a.sx+b.sx)/2,my:(a.sy+b.sy)/2,z:cam.z,cx:cam.x,cy:cam.y};return}
+  if(ptrs.size>2||gest)return;
+  if(e.button===1){zoomT=null;md={sx,sy,cx:cam.x,cy:cam.y};e.preventDefault();return}
+  if(phase!=='deploy'&&phase!=='battle')return;
+  const w=s2w(sx,sy);
+  if(e.button===2){rd={x0:w.x,y0:w.y,x1:w.x,y1:w.y};return}
+  if(canBuild()&&tool){buildDown(w);return}
+  const own=hitSquad(w,0);
+  // ダブルタップ（2回目を押したまま動かす）で向きを回す
+  const now=performance.now();
+  if(own&&!e.shiftKey&&lastDown&&now-lastDown.t<380&&Math.hypot(sx-lastDown.sx,sy-lastDown.sy)<30){
+    clearSel();
+    if(lastDown.sel.includes(own))for(const q of lastDown.sel){if(!q.removed)q.sel=true}else own.sel=true;
+    const sel=selectedOwn();let cx=0,cy=0;for(const s of sel){cx+=s.x;cy+=s.y}cx/=sel.length;cy/=sel.length;
+    rt={base:sel.map(s=>({s,x:s.x,y:s.y,f:s.f})),f0:own.f,ang:0,cx,cy,px:w.x,py:w.y};
+    lastDown=null;refreshUI();return;
+  }
+  lastDown=own?{t:now,sx,sy,sel:selectedOwn()}:null;
+  if(phase==='battle'&&own&&!e.shiftKey){
+    if(!own.sel){clearSel();own.sel=true;refreshUI()}
+    ad={x1:w.x,y1:w.y,sx,sy,active:false,from:own,en:null};
+    return;
+  }
+  ld={x0:w.x,y0:w.y,x1:w.x,y1:w.y,sx,sy,box:false,shift:e.shiftKey,dragSq:(phase==='deploy'&&own)?own:null,ox:own?own.x-w.x:0,oy:own?own.y-w.y:0};
+  if(ld.dragSq&&!ld.dragSq.sel&&!e.shiftKey){clearSel();ld.dragSq.sel=true;refreshUI()}
+});
+cvs.addEventListener('pointermove',e=>{
+  const {sx,sy}=local(e);const pp=ptrs.get(e.pointerId);if(pp){pp.sx=sx;pp.sy=sy}
+  const w=s2w(sx,sy);hover=w;
+  if(gest){
+    if(ptrs.size===2){
+      const [a,b]=[...ptrs.values()],d=Math.max(10,Math.hypot(a.sx-b.sx,a.sy-b.sy)),mx=(a.sx+b.sx)/2,my=(a.sy+b.sy)/2;
+      const wx=(gest.mx-cssW/2)/gest.z+gest.cx,wy=(gest.my-cssH/2)/gest.z+gest.cy;
+      cam.z=clamp(gest.z*d/gest.d,zMin()*0.95,3);cam.x=wx-(mx-cssW/2)/cam.z;cam.y=wy-(my-cssH/2)/cam.z;clampCam();
+    }
+    return;
+  }
+  if(bd){buildMove(w);return}
+  if(md){cam.x=md.cx-(sx-md.sx)/cam.z;cam.y=md.cy-(sy-md.sy)/cam.z;clampCam();return}
+  if(rt){
+    rt.px=w.x;rt.py=w.y;
+    if(Math.hypot(w.x-rt.cx,w.y-rt.cy)*cam.z>18){
+      rt.ang=angDiff(rt.f0,Math.atan2(w.y-rt.cy,w.x-rt.cx));
+      if(phase==='deploy')for(const p of rotPlan(rt.base,rt.ang))placeDeploy(p.s,p.x,p.y,p.f);
+    }
+    return;
+  }
+  if(ad){ad.x1=w.x;ad.y1=w.y;if(Math.hypot(sx-ad.sx,sy-ad.sy)>8)ad.active=true;ad.en=hitSquad(w,1);ad.flag=!ad.en&&nearEnemyFlag(w);return}
+  if(rd){rd.x1=w.x;rd.y1=w.y}
+  if(ld){
+    ld.x1=w.x;ld.y1=w.y;
+    if(Math.hypot(sx-ld.sx,sy-ld.sy)>8)ld.box=true;
+    if(ld.box&&ld.dragSq){ld.dragSq.onWall=false;placeDeploy(ld.dragSq,w.x+ld.ox,w.y+ld.oy,null);ld.rotBase=null}
+  }
+  
+});
+function endPtr(e){
+  ptrs.delete(e.pointerId);
+  if(gest){if(ptrs.size===0)gest=null;return}
+  if(md){md=null;return}
+  if(bd){buildUp();return}
+  if(rt){
+    const r=rt;rt=null;
+    if(phase==='deploy')for(const b of r.base)settleDeploy(b.s);
+    if(phase==='battle'&&r.ang){
+      for(const pl of rotPlan(r.base,r.ang)){if(pl.s.removed)continue;const q=freePoint(pl.x,pl.y,0);pl.s.dest={x:q.x,y:q.y,f:pl.f};pl.s.target=null;pl.s.restF=null;pl.s.flagRun=false}
+    }
+    return;
+  }
+  if(ad){
+    const a=ad;ad=null;
+    if(!a.active){
+      // その場で回した：かたまりごと回った位置へ移動し、新しい向きを向く
+      if(a.rot){
+        for(const pl of rotPlan(selectedOwn(),a.rot)){const q=freePoint(pl.x,pl.y,0);pl.s.dest={x:q.x,y:q.y,f:pl.f};pl.s.target=null;pl.s.restF=null;pl.s.flagRun=false}
+        return;
+      }
+      clearSel();a.from.sel=true;refreshUI();return;
+    }
+    const sel=selectedOwn();if(!sel.length)return;
+    const p={x:a.x1,y:a.y1},en=hitSquad(p,1);
+    if(en){orderAttack(sel,en);return}
+    if(nearEnemyFlag(p)){cmdFlag();return}
+    issueMove(sel,p,a.face);return;
+  }
+  if(rd){
+    const d=rd;rd=null;const sel=selectedOwn();if(!sel.length)return;
+    const len=Math.hypot(d.x1-d.x0,d.y1-d.y0);
+    if(len<15){const en=hitSquad({x:d.x0,y:d.y0},1);if(en&&phase==='battle'){orderAttack(sel,en);return}issueMove(sel,{x:d.x0,y:d.y0},null)}
+    else issueMove(sel,{x:d.x0,y:d.y0},Math.atan2(d.y1-d.y0,d.x1-d.x0));
+    return;
+  }
+  if(ld){
+    const d=ld;ld=null;
+    if(d.dragSq&&d.box){if(!d.rotBase&&rampOwn(d.x1,d.y1,0)&&orderMount(d.dragSq,cellIdx(d.x1,d.y1))){refreshUI();return}settleDeploy(d.dragSq);if(d.rotBase)for(const b of d.rotBase)settleDeploy(b.s);return}
+    if(d.box){
+      const x0=Math.min(d.x0,d.x1),x1=Math.max(d.x0,d.x1),y0=Math.min(d.y0,d.y1),y1=Math.max(d.y0,d.y1);
+      if(!d.shift)clearSel();
+      for(const s of squads)if(s.team===0&&!s.removed&&s.x>=x0&&s.x<=x1&&s.y>=y0&&s.y<=y1)s.sel=true;
+      refreshUI();return;
+    }
+    const w={x:d.x0,y:d.y0},own=hitSquad(w,0);
+    if(own){if(d.shift)own.sel=!own.sel;else{clearSel();own.sel=true}refreshUI();return}
+    const sel=selectedOwn();if(!sel.length)return;
+    const en=hitSquad(w,1);if(en&&phase==='battle'){orderAttack(sel,en);return}
+    issueMove(sel,w,null);
+  }
+}
+cvs.addEventListener('pointerup',endPtr);
+cvs.addEventListener('pointercancel',e=>{ptrs.delete(e.pointerId);ld=null;rd=null;md=null;ad=null;rt=null;bd=null;if(ptrs.size===0)gest=null});
+cvs.addEventListener('pointerleave',()=>{hover=null});
+// 選んだ部隊を、かたまりの真ん中を中心に ang だけ回した位置と向き
+function rotPlan(list,ang){
+  let cx=0,cy=0;for(const b of list){cx+=b.x;cy+=b.y}cx/=list.length||1;cy/=list.length||1;
+  const c=Math.cos(ang),sn=Math.sin(ang);
+  return list.map(b=>{const dx=b.x-cx,dy=b.y-cy;return{s:b.s||b,x:cx+dx*c-dy*sn,y:cy+dx*sn+dy*c,f:b.f+ang}});
+}
+cvs.addEventListener('wheel',e=>{
+  e.preventDefault();const {sx,sy}=local(e);const w=s2w(sx,sy);
+  // 部隊をつかんでいる間は、ホイールで向きを自由に回す（ズームはしない）
+  const da=clamp(e.deltaY,-150,150)*0.004;
+  if(ld&&ld.dragSq&&phase==='deploy'){
+    const sel=selectedOwn();if(!sel.length)return;
+    if(!ld.rotBase){ld.rotBase=sel.map(s=>({s,x:s.x,y:s.y,f:s.f}));ld.rot=0}
+    ld.rot+=da;ld.box=true;
+    for(const p of rotPlan(ld.rotBase,ld.rot))placeDeploy(p.s,p.x,p.y,p.f);
+    ld.ox=ld.dragSq.x-ld.x1;ld.oy=ld.dragSq.y-ld.y1;
+    return;
+  }
+  if(ad){
+    const sel=selectedOwn();if(!sel.length)return;
+    if(ad.active){if(ad.face==null){const pl=planFor(sel,{x:ad.x1,y:ad.y1},null);ad.face=pl.length?pl[0].f:0}ad.face+=da}
+    else ad.rot=(ad.rot||0)+da;
+    return;
+  }
+  // なめらかズーム：目標の倍率だけ決め、毎フレーム少しずつ近づける（カーソルの下の地点は動かない）
+  const dy=e.deltaY*(e.deltaMode===1?33:e.deltaMode===2?300:1);
+  zoomTo((zoomT?zoomT.z:cam.z)*Math.exp(-clamp(dy,-300,300)*0.0011),sx,sy);
+},{passive:false});
+let zoomT=null;
+function zoomTo(z,sx,sy){
+  if(sx==null){sx=cssW/2;sy=cssH/2}
+  const w=s2w(sx,sy);
+  zoomT={z:clamp(z,zMin()*0.95,3),sx,sy,wx:w.x,wy:w.y};
+}
+function zoomStep(dt){
+  if(!zoomT)return;
+  const k=1-Math.exp(-dt*14);
+  cam.z=Math.exp(Math.log(cam.z)+(Math.log(zoomT.z)-Math.log(cam.z))*k);
+  if(Math.abs(Math.log(cam.z/zoomT.z))<0.002)cam.z=zoomT.z;
+  cam.x=zoomT.wx-(zoomT.sx-cssW/2)/cam.z;cam.y=zoomT.wy-(zoomT.sy-cssH/2)/cam.z;clampCam();
+  if(cam.z===zoomT.z)zoomT=null;
+}
+function miniJump(e){zoomT=null;const r=mini.getBoundingClientRect();cam.x=(e.clientX-r.left)/r.width*W;cam.y=(e.clientY-r.top)/r.height*H;clampCam()}
+let miniDown=false;
+mini.addEventListener('pointerdown',e=>{miniDown=true;try{mini.setPointerCapture(e.pointerId)}catch(_){}miniJump(e)});
+mini.addEventListener('pointermove',e=>{if(miniDown)miniJump(e)});
+mini.addEventListener('pointerup',()=>{miniDown=false});
+const keys=new Set();
+window.addEventListener('keydown',e=>{
+  // 入力欄で文字を打っている間は、ゲームのキー操作をしない
+  const tg=e.target;
+  if(tg&&(tg.tagName==='INPUT'||tg.tagName==='TEXTAREA')){if(e.key==='Escape')tg.blur();return}
+  if(e.key==='Enter'&&(phase==='deploy'||phase==='battle')){e.preventDefault();$('chatI').focus();return}
+  const k=e.key.toLowerCase();
+  if((e.ctrlKey||e.metaKey)&&k==='z'){if(canBuild()){e.preventDefault();undoBuild()}return}
+  if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d'].includes(k)){keys.add(k);if(k.startsWith('arrow'))e.preventDefault();return}
+  if(phase!=='deploy'&&phase!=='battle')return;
+  if(k===' '){e.preventDefault();if(phase==='battle'){paused=!paused;refreshUI()}return}
+  const fm={'1':'line','2':'column','3':'square','4':'wedge','5':'loose'}[k];
+  if(fm){setFormation(fm);return}
+  if(k==='q')selectAll();else if(k==='h')cmdStop();else if(k==='c')cmdCharge();else if(k==='r')cmdRetreat();else if(k==='f')cmdFlag();else if(k==='n'){showNames=!showNames;refreshUI()}
+  else if(k==='escape'){if(tool)tool='';else clearSel();refreshUI()}
+  else if(k==='+'||k===';'){zoomTo((zoomT?zoomT.z:cam.z)*1.3)}else if(k==='-'){zoomTo((zoomT?zoomT.z:cam.z)/1.3)}
+});
+window.addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));
+window.addEventListener('blur',()=>keys.clear());
+function panKeys(dt){
+  const v=700/cam.z*dt;
+  if(keys.has('arrowleft')||keys.has('a'))cam.x-=v;if(keys.has('arrowright')||keys.has('d'))cam.x+=v;
+  if(keys.has('arrowup')||keys.has('w'))cam.y-=v;if(keys.has('arrowdown')||keys.has('s'))cam.y+=v;
+  if(keys.size)clampCam();
+}
+
+/* ================= チャット指示（参謀AI：ゲーム内で日本語を読み取る。外部には送らない） ================= */
+const chatHist=[];
+function escHTML(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+// チャットの返事は最新の2つだけ出し、4秒で消える
+function chatRender(){const el=$('chatLog');if(el)el.innerHTML=chatHist.map(m=>'<div class="cl '+(m.kind||'')+'"><b>'+escHTML(m.who)+'</b>'+escHTML(m.text)+'</div>').join('')}
+function chatSay(who,text,kind){
+  const m={who,text,kind};chatHist.push(m);while(chatHist.length>2)chatHist.shift();chatRender();
+  setTimeout(()=>{const i=chatHist.indexOf(m);if(i>=0){chatHist.splice(i,1);chatRender()}},4000);
+}
+// 兵種の言葉（重装歩兵を先に見る）
+function wordTypes(t){
+  const out=new Set();let r=t;
+  if(/重装歩兵|重装|重歩兵|鎧/.test(r)){out.add('heavy');r=r.replace(/重装歩兵|重装|重歩兵|鎧/g,'')}
+  if(/歩兵|剣兵|剣士/.test(r))out.add('inf');
+  if(/槍兵|槍|やり|ヤリ/.test(r))out.add('spear');
+  if(/弓兵|弓隊|弓|射手|アーチャー/.test(r))out.add('archer');
+  if(/騎兵|騎馬|騎|馬|ナイト/.test(r))out.add('cav');
+  return out;
+}
+function wordSize(t){return /大隊/.test(t)?'L':/中隊/.test(t)?'M':/小隊/.test(t)?'S':null}
+const TYPE_JA={inf:'歩兵',spear:'槍兵',heavy:'重装歩兵',archer:'弓兵',cav:'騎兵'};
+function descList(list){
+  if(list.length<=4)return list.map(nameOf).join('・');
+  const c={};for(const s of list)c[s.type]=(c[s.type]||0)+1;
+  return Object.keys(c).map(k=>TYPE_JA[k]+c[k]).join('・')+'（計'+list.length+'部隊）';
+}
+// 自軍の中で「左翼・右翼・中央・前衛・後衛」にあたる部隊（自軍は右＝敵の方を向いている）
+function wingOf(list,w){
+  if(list.length<2)return list;
+  const k=Math.max(1,Math.ceil(list.length/3));
+  if(w==='left')return list.slice().sort((a,b)=>a.y-b.y).slice(0,k);
+  if(w==='right')return list.slice().sort((a,b)=>b.y-a.y).slice(0,k);
+  if(w==='center'){const s=list.slice().sort((a,b)=>a.y-b.y);const n=list.length-2*Math.floor(list.length/3);return s.slice(Math.floor(list.length/3),Math.floor(list.length/3)+Math.max(1,n))}
+  if(w==='front')return list.slice().sort((a,b)=>b.x-a.x).slice(0,k);
+  if(w==='rear')return list.slice().sort((a,b)=>a.x-b.x).slice(0,k);
+  return list;
+}
+// 方向の言葉 → その範囲か判定する関数
+function dirPred(t){
+  const ps=[];
+  if(/左|北|上側|上の|上へ|上に/.test(t))ps.push((x,y)=>y<H*0.42);
+  if(/右|南|下側|下の|下へ|下に/.test(t))ps.push((x,y)=>y>H*0.58);
+  if(/中央|真ん中|中心/.test(t))ps.push((x,y)=>y>H*0.3&&y<H*0.7);
+  if(/敵陣側|敵側|向こう|奥/.test(t))ps.push((x,y)=>x>W/2);
+  if(/手前|自陣側|こちら側|味方側/.test(t))ps.push((x,y)=>x<W/2);
+  return ps.length?(x,y)=>ps.every(p=>p(x,y)):null;
+}
+function bestCell(score){
+  let b=null,bs=-1e17;
+  for(let i=0;i<GW*GH;i++){if(blockedIdx(i,0))continue;const x=(i%GW+0.5)*CELL,y=(((i/GW)|0)+0.5)*CELL,s=score(i,x,y);if(s>bs){bs=s;b={x,y}}}
+  return bs>-1e16?b:null;
+}
+// 場所の言葉 → 地点
+function findPlace(t,from){
+  const pred=dirPred(t)||(()=>true),D=(x,y)=>Math.hypot(x-from.x,y-from.y);
+  const ef=flags[1],of=flags[0];
+  const pm=t.match(PLACE_RE);
+  if(pm){
+    const p=placeByName(pm[1],+pm[2]);
+    if(!p)return{missing:pm[1]+pm[2]};
+    const name=p.k+p.n;
+    if(p.g&&!p.g.broken&&p.g.team!==0){
+      // 敵の城門：こちら側のすぐ前
+      let b=null,bd=1e9;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx*55,y=p.y+dy*55;if(blocked(x,y,0))continue;const path=findPath(0,from.x,from.y,x,y);const d=path?path.length:1e8;if(d<bd){bd=d;b={x,y}}}
+      if(b)return{...b,name,gate:true};
+    }
+    const q=freePoint(p.x,p.y,0);return{x:q.x,y:q.y,name};
+  }
+  if(/敵の?旗|敵陣|敵の?本陣|敵の?拠点/.test(t))return{x:ef.x,y:ef.y,name:'敵の旗',flag:true};
+  if(/自陣|本陣|味方の旗|自分の旗|自軍の旗|我が|拠点|旗/.test(t)&&!/敵/.test(t))return{x:of.x,y:of.y,name:'自軍の本陣'};
+  if(/城門|門/.test(t)){
+    const enemy=/敵/.test(t)||siegeDef===1;let b=null,bd=1e9;
+    for(const g of gates){if(g.broken||g.fence||(enemy?g.team===0:g.team!==0))continue;const d=D(g.x,g.y);if(d<bd){bd=d;b=g}}
+    if(b){const q=freePoint(b.x+(enemy?-1:1)*60*(siegeDef===1?1:-1),b.y,0);return{x:q.x,y:q.y,name:'城門',gate:enemy}}
+  }
+  if(/城内|城の中|お城|城/.test(t)&&castle){const q=freePoint((castle.x0+castle.x1)/2,(castle.y0+castle.y1)/2,0);return{x:q.x,y:q.y,name:'城の中'}}
+  if(/丘|高台|高い|山の上|頂上|高所|高地|上から/.test(t)){
+    const p=bestCell((i,x,y)=>pred(x,y)?Math.max(elevAt(x,y),grid[i]===HILL?0.45:0)*3000-D(x,y)*0.6:-1e18);
+    if(p)return{...p,name:'高い所'};
+  }
+  if(/森|林/.test(t)){const p=bestCell((i,x,y)=>grid[i]===FOREST&&pred(x,y)?-D(x,y):-1e18);if(p)return{...p,name:'森'}}
+  if(/峠/.test(t)&&mapType==='mount'){const p=bestCell((i,x,y)=>Math.abs(x-W/2)<160&&pred(x,y)?-D(x,y):-1e18);if(p)return{...p,name:'峠'}}
+  if(/橋|浅瀬|渡/.test(t)&&mapType==='plain'){
+    const p=bestCell((i,x,y)=>{if(Math.abs(x-W/2)>200||grid[i]===RIVER||!pred(x,y))return -1e18;const up=grid[Math.max(0,i-GW)],dn=grid[Math.min(GW*GH-1,i+GW)];return (up===RIVER||dn===RIVER||grid[i]===ROAD)?-D(x,y):-1e18});
+    if(p)return{...p,name:'渡れる所'};
+  }
+  if(/川/.test(t)&&mapType==='plain'){const p=bestCell((i,x,y)=>Math.abs(x-W/2)<260&&Math.abs(x-W/2)>90&&x<W/2&&pred(x,y)?-D(x,y):-1e18);if(p)return{...p,name:'川の手前'}}
+  if(/道/.test(t)){const p=bestCell((i,x,y)=>grid[i]===ROAD&&pred(x,y)?-D(x,y):-1e18);if(p)return{...p,name:'道'}}
+  if(/ここ|カーソル|マウス/.test(t)&&hover)return{x:hover.x,y:hover.y,name:'カーソルの場所'};
+  if(/中央|真ん中|中心/.test(t)&&!/左|右/.test(t)){const q=freePoint(W/2-150,H/2,0);return{...q,name:'戦場の中央'}}
+  // 方向だけ
+  let x=from.x,y=from.y,nm=[];
+  if(/左|北/.test(t)){y=H*0.18;nm.push('左（北）')}
+  if(/右|南/.test(t)){y=H*0.82;nm.push('右（南）')}
+  if(/前|東|敵の方/.test(t)){x=from.x+500;nm.push('前')}
+  if(/後ろ|後方|西/.test(t)){x=from.x-500;nm.push('後ろ')}
+  if(nm.length){const q=freePoint(clamp(x,60,W-60),y,0);return{...q,name:nm.join('')}}
+  return null;
+}
+function faceFrom(t,list){
+  if(/敵の方|敵を向|敵に向/.test(t)){const e=nearestEnemy(list[0],1e9);if(e)return Math.atan2(e.y-list[0].y,e.x-list[0].x)}
+  if(/左|北|上/.test(t))return -Math.PI/2;
+  if(/右|南|下/.test(t))return Math.PI/2;
+  if(/後ろ|西/.test(t))return Math.PI;
+  if(/前|東/.test(t))return 0;
+  return null;
+}
+// 敵の部隊を選ぶ（兵種・大きさ・「近い／弱った／大きい」）
+function pickEnemy(spec,from){
+  let c=alive(1);
+  if(spec.refs&&spec.refs.length)c=matchRefs(c,spec.refs);
+  else if(spec.types.size)c=c.filter(e=>spec.types.has(e.type));
+  if(spec.size)c=c.filter(e=>e.size===spec.size);
+  if(spec.pred)c=c.filter(e=>spec.pred(e.x,e.y));
+  if(!c.length)return null;
+  if(/弱|少な|減っ|ボロ/.test(spec.text))return c.sort((a,b)=>a.men.length-b.men.length)[0];
+  if(/大き|多い|強い|本隊|主力/.test(spec.text))return c.sort((a,b)=>b.men.length-a.men.length)[0];
+  return c.sort((a,b)=>dist(a,from)-dist(b,from))[0];
+}
+// 1つの命令文を実行し、返事を返す
+function runOrder(raw){
+  let t=kanjiNum(raw.normalize('NFKC').replace(/\s/g,''));
+  if(!t)return null;
+  if(phase!=='deploy'&&phase!=='battle')return '開戦準備か戦闘中に指示してください';
+  // 敵についての言葉を取り出す（「敵の弓兵」「一番近い敵」など）
+  let enemy=null,placeText='';
+  const em=t.match(/([^はでがを、]{0,8}?)敵(?:軍)?(?:の)?([^をにへまで、。]{0,14})/);
+  if(em){
+    if(/旗|陣|城|門|拠点/.test(em[2])||/旗|陣/.test(em[1]))placeText=em[0];
+    else{enemy={types:wordTypes(em[2]),refs:unitRefs(em[2]),size:wordSize(em[2]),text:em[1]+em[2],pred:dirPred(em[1]+em[2])};t=t.replace(em[0],'敵')}
+  }
+  // 「騎兵で弓兵を攻撃」のように「敵」がなくても、「◯◯を攻撃」の◯◯は相手
+  if(!enemy){
+    const om=t.match(/([^はでがを、]+)を(?:攻撃|攻め|倒|襲|狙|叩|撃|蹴散|殲滅|やっつけ)/);
+    if(om&&(wordTypes(om[1]).size||unitRefs(om[1]).length)&&!/旗|陣|城|門/.test(om[1])){enemy={types:wordTypes(om[1]),refs:unitRefs(om[1]),size:wordSize(om[1]),text:om[1],pred:null};t=t.replace(om[1]+'を','敵を')}
+  }
+  // 自軍のどの部隊か（主語）
+  const subj=t.split(/を|へ|に|まで/)[0];
+  let list=alive(0);
+  const types=wordTypes(subj),size=wordSize(subj);
+  let who='';
+  const refs=unitRefs(t);
+  if(refs.length){
+    list=matchRefs(list,refs);
+    const miss=refs.filter(r=>!list.some(s=>s.no===r.no&&(!r.type||r.type===s.type))).map(r=>(r.type?TYPE_JA[r.type]:'')+r.no+'番隊');
+    if(miss.length&&!list.length)return miss.slice(0,4).join('・')+'はいません';
+  }else if(/選択|選んだ|選んでいる|この部隊|これ/.test(t))list=selectedOwn();
+  else if(types.size||size){if(types.size)list=list.filter(s=>types.has(s.type))}
+  else if(!/全軍|全部隊|全員|みんな|皆|全て|すべて|全部|総員|左翼|右翼|中央の部隊|前衛|後衛/.test(t)){const sel=selectedOwn();if(sel.length)list=sel}
+  if(size&&!refs.length)list=list.filter(s=>s.size===size);
+  if(/左翼|左側の部隊/.test(subj))list=wingOf(list,'left');
+  else if(/右翼|右側の部隊/.test(subj))list=wingOf(list,'right');
+  else if(/中央の部隊|中軍/.test(subj))list=wingOf(list,'center');
+  else if(/前衛|先頭/.test(subj))list=wingOf(list,'front');
+  else if(/後衛|後ろの部隊/.test(subj))list=wingOf(list,'rear');
+  if(!list.length)return 'その部隊は見つかりません';
+  who=descList(list);
+  const centroid={x:list.reduce((a,s)=>a+s.x,0)/list.length,y:list.reduce((a,s)=>a+s.y,0)/list.length};
+  const battle=phase==='battle';
+  const msgs=[];
+  {const pm=t.match(PLACE_RE)||placeText.match(PLACE_RE);if(pm&&!placeByName(pm[1],+pm[2]))return pm[1]+pm[2]+'という場所はありません'}
+  // 陣形（ほかの命令と一緒に使える）
+  const fm=/横隊|横一列|横に並/.test(t)?'line':/縦隊|縦一列|縦に並/.test(t)?'column':/方陣|四角/.test(t)?'square':/楔|くさび/.test(t)?'wedge':/散開|広が|ばらけ/.test(t)?'loose':null;
+  if(fm){setFormation(fm,list);msgs.push(FORM[fm].name+'にする')}
+  const rest=t.replace(/横隊|横一列|横に並|縦隊|縦一列|縦に並|方陣|四角|楔形?|くさび|散開|広がれ?|ばらけ/g,'');
+  const done=m=>{refreshUI();return who+' → '+msgs.concat(m?[m]:[]).join('、')};
+  // 旗を取る
+  if(/旗/.test(t)&&/取|奪|狙|攻|行|向|持/.test(t)&&!/守|自分の旗|味方の旗|自軍の旗/.test(t)){cmdFlag(list);return done('敵の旗を取りに行く（途中の敵は攻撃する）')}
+  // 守る
+  if(/守|防衛|防御|固め/.test(t)){
+    const p=findPlace(placeText+rest.replace(/守.*$/,''),centroid)||{x:flags[0].x+(siegeDef===0?0:160),y:flags[0].y,name:'自軍の本陣'};
+    const q=freePoint(p.x,p.y,0);issueMove(list,q,0);return done(p.name+'を守る（その場で待機。殴られたら応戦）');
+  }
+  if(/後退|下が/.test(t)&&battle){issueMove(list,freePoint(centroid.x-400,centroid.y,0),0);return done('400歩うしろへ下がる')}
+  if(/退却|撤退|逃げ|引け|引き返|戻れ|戻っ|帰/.test(t)){if(!battle)return '退却は戦闘中だけです';cmdRetreat(list);return done('本陣へ退却')}
+  if(/止ま|待機|停止|待て|止め|ストップ|動くな|休/.test(t)){cmdStop(list);return done('その場で待機')}
+  if(/向け|向いて|向き|向かせ|向く/.test(t)&&!/向か[えっう]/.test(t)){
+    const f=faceFrom(t,list);
+    if(f!=null){
+      if(phase==='deploy'){for(const p of rotPlan(list.map(s=>({s,x:s.x,y:s.y,f:s.f})),angDiff(list[0].f,f)))placeDeploy(p.s,p.x,p.y,p.f);for(const s of list)settleDeploy(s)}
+      else for(const s of list){s.restF=f}
+      return done('向きを変える');
+    }
+  }
+  const atk=/攻撃|攻め|倒|襲|狙|叩|撃て|撃っ|蹴散|殲滅|やっつけ|戦え|仕掛け|殴|突撃|突っ込|突進/.test(t);
+  if(atk||(enemy&&/行|向|進|へ|移/.test(t))){
+    if(!battle)return '攻撃は開戦後に指示してください';
+    if(/城門|門/.test(t)&&!enemy){const p=findPlace(PLACE_RE.test(placeText+t)?placeText+t:'敵の城門',centroid);if(p){issueMove(list,p,null);return done('敵の城門へ向かい、張り付いて壊す')}}
+    const spec=enemy||{types:new Set(),size:null,text:'',pred:null};
+    let n=0;const tg=new Set();
+    for(const s of list){const e=pickEnemy(spec,s);if(e){orderAttack([s],e);tg.add(e);n++}}
+    if(!n)return who+' → その敵は見つかりません';
+    if(/突撃|突っ込|突進/.test(t))cmdCharge(list);
+    const ed=[...tg].map(nameOf);
+    return done('敵の'+[...new Set(ed)].join('・')+'を攻撃'+(/突撃|突っ込|突進/.test(t)?'（駆け足で突撃）':''));
+  }
+  if(/密集|集ま|集合|固まれ|まとま/.test(t)){
+    const p=findPlace(placeText+rest,centroid)||centroid;
+    const plan=densePlan(list,p,null);
+    if(phase==='deploy'){for(const pl of plan)placeDeploy(pl.s,pl.x,pl.y,pl.f);for(const pl of plan)settleDeploy(pl.s)}
+    else for(const pl of plan){const q=freePoint(pl.x,pl.y,0);pl.s.dest={x:q.x,y:q.y,f:pl.f};pl.s.target=null;pl.s.flagRun=false}
+    return done((p.name?p.name+'に':'その場に')+'ぎゅっと集まる');
+  }
+  if(/前進|進め|進軍|押し出|前へ|前に出/.test(t)&&!findPlace(placeText+rest.replace(/前進|前へ|前に出/g,''),centroid)){
+    issueMove(list,freePoint(centroid.x+500,centroid.y,0),0);return done('500歩前進');
+  }
+  const p=findPlace(placeText+rest,centroid);
+  if(p&&/移動|行|向か|進|へ|まで|に移|移れ|移っ|配置|陣取|占領|確保|取れ|登|上が|入|隠れ|潜|置/.test(t)){
+    if(p.flag){cmdFlag(list);return done('敵の旗を取りに行く')}
+    issueMove(list,p,null);return done(p.name+'へ移動'+(battle&&list.length>1?'（ぎゅっと集まる）':''));
+  }
+  if(msgs.length)return done('');
+  if(p)return who+' → 「'+p.name+'へ行け」のように、何をするかも書いてください';
+  return null;
+}
+// 「歩兵1番隊は森1へ、弓兵1番隊は峠1へ」のように、命令がいくつも並ぶときは分ける
+function splitOrders(s){
+  const segs=s.split(/[、,]/);if(segs.length<2)return[s];
+  const full=x=>{const u=kanjiNum(x.normalize('NFKC'));return (unitRefs(u).length||wordTypes(u).size||/全軍|全員|全部隊|左翼|右翼|前衛|後衛|選択/.test(u))&&(PLACE_RE.test(u)||/へ|行|攻|倒|撃|守|退|進|待機|止|集|向|下が|方陣|横隊|縦隊|楔|散開|旗/.test(u))};
+  const out=[];let buf='';
+  for(const x of segs){buf=buf?buf+'、'+x:x;if(full(buf)){out.push(buf);buf=''}}
+  if(buf){if(out.length)out[out.length-1]+='、'+buf;else out.push(buf)}
+  return out;
+}
+function chatSend(text){
+  text=String(text||'').trim();if(!text)return;
+  chatSay('あなた：',text,'me');
+  // 「。」や改行で区切って順に実行。「、」で区切れる場合も、命令として分かるものごとに実行する
+  const parts=[];for(const s of text.split(/[。\n！!？?]/))if(s.trim())parts.push(...splitOrders(s));
+  for(const part of parts){
+    let r=runOrder(part);
+    if(r===null&&/[、,]/.test(part)){
+      const sub=part.split(/[、,]/);let buf='';const rs=[];
+      for(const x of sub){buf+=x;const rr=runOrder(buf);if(rr!==null){rs.push(rr);buf=''}else buf+='、'}
+      if(rs.length)r=rs.join('／');
+    }
+    chatSay('参謀：',r===null?'「'+part+'」はわかりませんでした。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「全軍待機」':r,r===null?'bad':'');
+  }
+}
+
+/* ================= UI ================= */
+const toastBox=$('toast');
+function toast(text,kind){
+  // 大事なお知らせ（旗・城門・全滅・出陣準備・資金不足）だけを出す
+  if(!/旗|城|本陣のまわり|全滅|資金が足りない|出陣準備|敵将|1つ以上/.test(text))return;
+  const m=document.createElement('div');m.className='msg'+(kind?' '+kind:'');m.textContent=text;toastBox.appendChild(m);
+  while(toastBox.children.length>3)toastBox.removeChild(toastBox.firstChild);
+  setTimeout(()=>{m.style.opacity='0';setTimeout(()=>m.remove(),450)},3000);
+}
+function stateText(s){
+  if(s.inMelee)return s.chargeT>0?'突撃中':'交戦中';
+  if(s.T.range&&time-s.firedT<s.T.reload+0.5)return '射撃中';
+  if(s.flagRun)return s.target?'旗へ向かう途中で攻撃':'旗を取りに行く';
+  if(s.T.art&&s.deployT<2&&!s.dest)return '砲を設置中';
+  if(s.target)return '攻撃に向かう';
+  if(s.dest)return s.run>0?'駆け足':'移動中';
+  return '待機';
+}
+function renderInfo(){
+  const el=$('info');
+  if(phase==='title'||!ai){el.innerHTML='';return}
+  // 左上は両軍の人数だけ
+  el.innerHTML='<span style="color:#9fd0ff">自軍 <b>'+sumMen(alive(0))+'</b>人</span>　<span style="color:#ffaaa0">敵軍 <b>'+sumMen(alive(1))+'</b>人</span>';
+}
+function buildBuy(){
+  const g=$('buyG');
+  for(const k in UT){
+    const T=UT[k],b=document.createElement('button');b.dataset.buy=k;
+    b.title=T.name+'（'+T.men+'人）\n得意：'+T.good+'\n苦手：'+T.bad;
+    b.innerHTML=svgIcon(k,'#9fd0ff')+'<span>'+T.name+'</span><span class="cs">'+T.cost+'</span>';
+    b.addEventListener('click',()=>buySquad(k));g.appendChild(b);
+  }
+}
+function buildTools(){
+  const g=$('buildG'),mk=(k,n,c,tt)=>{const b=document.createElement('button');b.dataset.tool=k;b.title=tt;b.innerHTML='<span>'+n+'</span>'+(c?'<span class="cs">'+c+'</span>':'');b.addEventListener('click',()=>{tool=k;refreshUI()});g.appendChild(b)};
+  mk('','部隊','','部隊を選んで置く（築城をやめる）');
+  for(const k in PARTS)mk(k,PARTS[k].name,PARTS[k].cost,TERR[PARTS[k].t].fx);
+  mk('erase','消す','','なぞった所の部品を消す（資金は戻る）');mk('base','本陣','','旗と本陣の場所を決める');
+  const ab=(id,n,k,tt,fn)=>{const b=document.createElement('button');b.id=id;b.title=tt;b.innerHTML='<span>'+n+'</span>'+(k?'<span class="k">'+k+'</span>':'');b.addEventListener('click',fn);g.appendChild(b)};
+  ab('undoB','1つ戻る','Ctrl+Z','城を1つ前の状態に戻す（50回まで）',undoBuild);
+  ab('clearB','全部消す','','城を全部消す（「1つ戻る」で戻せる）',()=>{if(canBuild()&&!bd)clearBuild()});
+  const sh=document.createElement('button');sh.id='shapeB';sh.title='描き方を切り替える';sh.addEventListener('click',()=>{shape=shape==='free'?'line':shape==='line'?'rect':'free';refreshUI()});g.appendChild(sh);
+  const se=document.createElement('select');se.id='draftS';se.style.cssText='font:inherit;font-size:12px;background:#302c24;color:inherit;border:1px solid var(--line);border-radius:7px;max-width:110px';
+  se.innerHTML='<option value="">下書き…</option><option value="mine">自分の城（最初の城）</option>'+CASTLES.map(c=>'<option value="'+c+'">'+CASTLE_NAME[c]+'</option>').join('')+'<option value="last">前回の城</option>';
+  se.addEventListener('change',()=>{const v=se.value;se.value='';if(!canBuild()||!v)return;if(v==='last'&&!lastDesign)toast('前回の城はまだありません','bad');else loadDraft(v)});g.appendChild(se);
+  const r=document.createElement('div');r.style.cssText='align-self:center;font-size:11px;padding:0 4px;line-height:1.3';r.innerHTML='築城資金<br><b id="bldV" style="color:var(--gold);font-size:14px"></b>';g.appendChild(r);
+}
+function renderCtl(){
+  const g=$('ctlG');let h='';
+  if(phase==='deploy'){
+    h='<button id="dismissB">解散<span class="k">返金</span></button><button id="rerollB">別の<br>戦場</button><button class="primary" id="startB">開戦</button>';
+  }else{
+    h='<button id="pauseB">一時停止<span class="k">Space</span></button><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="3">×3</button>';
+  }
+  h+='<button id="nameB" title="目印の名前（丘1・森2など）を出す／消す">地名<span class="k">N</span></button><button id="helpB">遊び方</button>';
+  g.innerHTML=h;
+}
+$('ctlG').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='startB')startBattle();else if(b.id==='dismissB')dismissSel();else if(b.id==='rerollB')newBattle(false);
+  else if(b.id==='nameB'){showNames=!showNames;refreshUI()}
+  else if(b.id==='helpB')openHelp();
+  else if(b.id==='pauseB'){if(phase==='battle'){paused=!paused;refreshUI()}}
+  else if(b.dataset.sp){if(phase==='battle'){speed=+b.dataset.sp;paused=false;refreshUI()}}
+});
+let lastPhase='';
+function refreshUI(full){
+  if(full||phase!==lastPhase){lastPhase=phase;renderCtl()}
+  $('moneyV').textContent=Math.floor(money[0]);
+  $('emV').textContent=phase==='deploy'||phase==='battle'||phase==='over'?'敵の資金 '+Math.floor(money[1]):'';
+  $('incV').textContent=!moneyGrow&&(phase==='deploy'||phase==='battle')?'増えないモード':phase==='battle'?'1秒に+'+INCOME:(phase==='deploy'?'開戦後に1秒+'+INCOME:'');
+  const cb=canBuild();$('buildG').style.display=cb?'':'none';
+  if(cb){
+    $('bldV').textContent=BUILD_MONEY-buildSpent();$('shapeB').innerHTML='<span>'+{free:'自由',line:'直線',rect:'四角'}[shape]+'</span><span class="k">描き方</span>';
+    $('undoB').disabled=!undoSt.length;$('clearB').disabled=!bld.some(v=>v);
+    document.querySelectorAll('#buildG [data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===tool));
+  }
+  const n=alive(0).length,active=phase==='deploy'||phase==='battle';
+  document.querySelectorAll('#buyG button').forEach(b=>{
+    const k=b.dataset.buy,c=costOf(k,buySize),cs=b.querySelector('.cs');
+    if(cs&&cs.textContent!==String(c))cs.textContent=c;
+    b.title=UT[k].name+SIZE[buySize].name+'（'+UT[k].men*SIZE[buySize].mul+'人）\n得意：'+UT[k].good+'\n苦手：'+UT[k].bad;
+    b.disabled=!active||money[0]<c;
+  });
+  document.querySelectorAll('#sizeG button').forEach(b=>b.classList.toggle('on',b.dataset.size===buySize));
+  const sel=selectedOwn();
+  document.querySelectorAll('#formG button').forEach(b=>{b.classList.toggle('on',sel.length>0&&sel.every(s=>s.form===b.dataset.f));b.disabled=!sel.length});
+  for(const id of ['cStop','cCharge','cRetreat'])$(id).disabled=!sel.length||phase!=='battle';
+  $('cFlag').disabled=!sel.length||(phase!=='battle'&&phase!=='deploy');
+  $('cFlag').classList.toggle('on',sel.length>0&&sel.every(s=>s.flagRun));
+  $('cAll').disabled=!active;
+  const nb=$('nameB');if(nb)nb.classList.toggle('on',showNames);
+  const pb=$('pauseB');if(pb){pb.classList.toggle('on',paused);pb.firstChild.textContent=paused?'再開':'一時停止';pb.disabled=phase!=='battle'}
+  document.querySelectorAll('#ctlG [data-sp]').forEach(b=>{b.classList.toggle('on',!paused&&speed===+b.dataset.sp);b.disabled=phase!=='battle'});
+  const db=$('dismissB');if(db)db.disabled=!sel.length;
+  renderInfo();
+}
+document.querySelectorAll('#formG [data-f]').forEach(b=>b.addEventListener('click',()=>setFormation(b.dataset.f)));
+$('chatF').addEventListener('submit',e=>{e.preventDefault();const i=$('chatI');chatSend(i.value);i.value=''});
+document.querySelectorAll('#moneySel [data-grow]').forEach(b=>b.addEventListener('click',()=>{
+  moneyGrow=b.dataset.grow==='1';
+  document.querySelectorAll('#moneySel [data-grow]').forEach(x=>x.classList.toggle('on',x===b));
+  $('moneyDesc').textContent=moneyGrow?'時間で増える（1秒に'+INCOME+'。敵を倒しても増えない。両軍同じ）':'最初の資金だけで戦う。使い残りは戦闘中に雇うのに使える（両軍同じ）';
+}));
+document.querySelectorAll('#mapSel [data-map]').forEach(b=>b.addEventListener('click',()=>{
+  mapKey=b.dataset.map;
+  document.querySelectorAll('#mapSel [data-map]').forEach(x=>x.classList.toggle('on',x===b));
+  $('mapDesc').textContent=mapKey==='random'?'毎回4種類のどれかになる':MAPS[mapKey].desc;
+}));
+document.querySelectorAll('#siegeSel [data-sg]').forEach(b=>b.addEventListener('click',()=>{siegeKey=b.dataset.sg;document.querySelectorAll('#siegeSel [data-sg]').forEach(x=>x.classList.toggle('on',x===b))}));
+document.querySelectorAll('#sizeG [data-size]').forEach(b=>b.addEventListener('click',()=>{buySize=b.dataset.size;refreshUI()}));
+$('cStop').onclick=cmdStop;$('cCharge').onclick=cmdCharge;$('cRetreat').onclick=cmdRetreat;$('cFlag').onclick=cmdFlag;$('cAll').onclick=selectAll;
+document.querySelectorAll('#titleO [data-d]').forEach(b=>b.addEventListener('click',()=>{diffKey=b.dataset.d;diff=DIFF[diffKey];newBattle(false)}));
+$('againSame').onclick=()=>newBattle(true);$('againNew').onclick=()=>newBattle(false);
+$('toTitle').onclick=()=>{phase='title';$('overO').classList.add('hidden');$('titleO').classList.remove('hidden');refreshUI(true)};
+let helpWasPaused=false;
+function openHelp(){$('helpBody').innerHTML=helpHTML();$('helpO').classList.remove('hidden');helpWasPaused=paused;if(phase==='battle')paused=true;refreshUI()}
+$('titleHelp').onclick=openHelp;
+$('helpO').addEventListener('click',e=>{if(e.target.id==='helpClose'||e.target.id==='helpO'){$('helpO').classList.add('hidden');if(phase==='battle')paused=helpWasPaused;refreshUI()}});
+function helpHTML(){
+  let h='<h1>遊び方</h1>';
+  h+='<h2>勝利条件</h2><ul><li>敵の旗（右端の敵本陣）を奪い、自軍本陣まで持ち帰る</li><li>または、敵の部隊を全滅させる（敵がもう雇えない状態のとき）</li><li>相手に同じことをされたら負け</li><li>旗は、持ち主側の兵が近く（80px）にいる間は奪えない。運び手が全滅すると旗が落ちる</li></ul>';
+  h+='<h2>流れ</h2><ol><li>出陣準備：資金'+START_MONEY+'で部隊を雇い、青いエリア（戦場の左4割）に配置する。敵も同じ資金で右4割に布陣する（赤い線の右）</li><li>「開戦」を押すと戦いが進む。開戦後も命令を出せる</li></ol>';
+  h+='<h2>マップ（横4000×縦2400）</h2><table><tr><th>マップ</th><th>特徴</th></tr>';
+  for(const k in MAPS)h+='<tr><td>'+MAPS[k].name+'</td><td>'+MAPS[k].desc+'</td></tr>';
+  h+='</table><ul><li><b>標高</b>：茶色の線は等高線（線が多いほど高い・急）。高い所から近接攻撃すると最大+35%、射程は最大+30%、低い敵を撃つと威力アップ。上り坂は遅く、下り坂は少し速い</li><li><b>山・城壁</b>は通れない。移動を命じると、部隊は自動で峠や城門を通る道を探す。細い峠では縦隊にすると通りやすい</li><li><b>城門</b>：持ち主の軍は通れる。敵は門に張り付いて近接攻撃で壊す（弓兵では壊せない）。門の上の数字が残りの耐久</li></ul>';
+  h+='<h2>部隊の規模</h2><table><tr><th>規模</th><th>人数・資金</th><th>マーク</th></tr>';
+  for(const k in SIZE)h+='<tr><td>'+SIZE[k].name+'</td><td>小隊の'+SIZE[k].mul+'倍</td><td>'+(SIZE[k].bars?'マークの上に縦線'+SIZE[k].bars+'本':'線なし')+'</td></tr>';
+  h+='</table><p class="muted">中隊・大隊は大きな1つの部隊として動く。人数が多いぶん横幅と奥行きも大きくなる。</p>';
+  h+='<h2>資金（両軍とも同じルール）</h2><ul><li>最初の資金は両軍とも'+START_MONEY+'</li><li>開戦後、時間で増える（1秒に'+INCOME+'）。敵を倒しても増えない</li><li><b>増えないモード</b>（タイトル画面で選ぶ）：時間でも増えない。最初の資金の使い残りだけで戦う</li><li>戦闘中も下のボタンで部隊を雇える（自軍本陣に現れる）。部隊数の上限はなし</li></ul>';
+  h+='<h2>操作（ボタンはすべて画面下にまとまっています）</h2><ul><li><b>矢印で移動</b>：自軍の小隊を掴んでドラッグ → 行き先まで矢印が出て、離した場所へ移動。敵の上で離すと攻撃、敵の旗の上で離すと旗取り。複数の小隊は「かたまり」で並ぶ（前に近接部隊、後ろに弓兵）</li><li><b>向きを回す</b>：部隊をつかんだまま（ボタンを押したまま）マウスホイールを回すと、選んでいる部隊がかたまりごと自由に回る。配置中はその場ですぐ回る。戦闘中は、矢印を出しているときは行き先での向き、矢印を出さずにつかんでいるときはその場で回った位置へ動く。つかんでいないときのホイールはズーム</li><li><b>ダブルタップで回す</b>：部隊をすばやく2回タップ（ダブルクリック）し、2回目は押したまま指を動かすと、指の方向を向くように選んでいる部隊がかたまりごと回る（スマホでも使える）</li><li><b>攻撃するのは指示した敵だけ</b>：移動中は敵がいても寄り道せずに進む。待機中に襲われたら近くの敵に応戦する（隊ごと追いかけはしない）。待機中の弓兵だけは、射程内の敵を自動で撃つ</li><li><b>築城（攻城戦で守る側）</b>：開戦前に「築城」で部品を選び、戦場をドラッグして置く（自由・直線・四角）。「部隊」に戻すと部隊を動かせる。下書きの城を呼び出して直すこともできる。「消す」はなぞった所、「全部消す」は城全体を消し、「1つ戻る」（Ctrl+Z）で前の状態に戻す</li><li><b>城壁・矢倉の上</b>：部隊を自分の城壁・矢倉の上へドラッグ（戦闘中は矢印）すると登る。騎兵は登れない。上の兵は壁越しに撃て、受ける矢は3割、近接攻撃は受けない。矢倉は1つに1小隊（30人）登れる。上では矢が少しずつ補給される。移動を命じると降りる。地上からの矢は城壁・矢倉・閉じた城門を越えない</li><li><b>密集</b>：戦闘中に2部隊以上を動かすと、矢印の先の一か所にぎゅっと集まる（弓兵は少し後ろ）。配置中は重ならないように並ぶ</li><li><b>チャットで指示（参謀）</b>：右下の欄に日本語で打つ（Enterキーで入力欄へ）。例：「騎兵で敵の弓兵を攻撃」「歩兵は左の丘へ」「全軍で旗を取れ」「槍兵は方陣」「右翼は退却」「弓兵は森へ」「重装歩兵は本陣を守れ」「選択中の部隊は前進」「全軍待機」「一番近い敵に突撃」「弱った敵を攻撃」「騎兵は峠へ」「全軍ここに集合」。部隊の指定がなければ選択中の部隊（なければ全軍）。ゲームの中で読み取り、外部には送らない</li><li><b>部隊の番号</b>：兵種ごとに雇った順の番号が付く（マークの左下の丸）。チャットで「歩兵1番隊は森2へ」「弓兵1と3番隊は丘1へ」「槍兵2〜4番隊は城門1を守れ」「騎兵1番隊で敵の弓兵2番隊を攻撃」「3番隊は前進」（全兵種の3番）のように呼べる。全滅・解散した番号は使い回さない</li><li><b>目印の番号</b>：丘・森・峠・橋・浅瀬・城門に番号が付く。「地名」ボタン（N）で表示を切り替え</li><li><b>旗取り（F）</b>：選んだ小隊が敵の旗へ向かう。途中で近くに敵がいれば自動で攻撃し、倒したらまた旗へ。配置中に押すと開戦と同時に出発</li><li>クリック：小隊を選択（Shiftで追加）／何もない地面からドラッグ：範囲選択</li><li>選択中に地面をクリック：そこへ移動／右ドラッグ：ドラッグした方向を向いて布陣</li><li>カメラ：ホイールでズーム、WASD・矢印キーで移動、右上のミニマップをクリック。スマホは2本指で移動・拡大</li><li>キー：1〜5 陣形、Q 全選択、H 待機、C 突撃、R 退却、F 旗取り、N 地名、Esc 選択解除、Space 一時停止</li></ul>';
+  h+='<h2>兵種（マーク）</h2><table><tr><th>マーク</th><th>兵種</th><th>人数（小隊）</th><th>資金（小隊）</th><th>得意</th><th>苦手</th><th>特徴</th></tr>';
+  for(const k in UT){const T=UT[k];h+='<tr><td>'+svgIcon(k,'#9fd0ff',26)+'</td><td>'+T.name+'</td><td>'+T.men+'</td><td>'+T.cost+'</td><td>'+T.good+'</td><td>'+T.bad+'</td><td>'+T.desc+'</td></tr>'}
+  h+='</table><p class="muted">戦場では、マークの横の数字がその小隊の残り人数。オレンジの点は交戦中。</p>';
+  h+='<h2>陣形</h2><table><tr><th>陣形</th><th>移動</th><th>効果</th></tr>';
+  for(const k in FORM){const F=FORM[k];h+='<tr><td>'+F.name+'</td><td>×'+F.spd+'</td><td>'+F.desc+'</td></tr>'}
+  h+='</table><h2>地形</h2><table><tr><th>地形</th><th>効果</th></tr>';
+  for(const t of TERR)h+='<tr><td>'+t.name+'</td><td>'+t.fx+'</td></tr>';
+  h+='</table><h2>天候</h2><table><tr><th>天候</th><th>効果</th></tr>';
+  for(const k in WEATHER)h+='<tr><td>'+WEATHER[k].name+'</td><td>'+WEATHER[k].desc+'</td></tr>';
+  h+='</table><h2>戦闘のしくみ</h2><ul><li><b>側面・背後</b>：敵の横から攻めると被害1.5倍、背後からは2倍（方陣には効かない）</li><li><b>突撃</b>：勢いよく走ったまま敵にぶつかると、最初の1.6秒は威力アップ（騎兵は3倍）。槍兵の正面と方陣には効かない。「突撃」ボタンで6秒間駆け足</li><li><b>射撃</b>：弓兵は止まっているときだけ撃つ。味方と戦っている敵を撃つと一部が味方に当たる</li><li><b>疲労</b>：移動・戦闘・駆け足で溜まり、休むと回復。疲れると遅く弱くなる</li><li><b>補給</b>：本陣にいると疲労が早く回復し、矢を補給できる</li></ul>';
+  h+='<div class="row"><button class="primary" id="helpClose">閉じる</button></div>';
+  return h;
+}
+
+/* ================= ループ ================= */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min(0.1,(now-last)/1000);last=now;
+  zoomStep(dt);panKeys(dt);
+  if(phase==='battle'&&!paused){const sdt=Math.min(dt,0.05);for(let i=0;i<speed;i++){step(sdt);if(phase!=='battle')break}}
+  if(!paused||phase!=='battle'){for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}parts=parts.filter(p=>p.life>0)}
+  draw(dt);
+  miniT-=dt;if(miniT<=0){miniT=0.15;drawMini()}
+  uiT-=dt;if(uiT<=0){uiT=0.25;refreshUI()}
+  requestAnimationFrame(frame);
+}
+buildBuy();buildTools();resize();
+genMap(seed);makePlaces();renderTerrain();fitCam();refreshUI(true);
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
